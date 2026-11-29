@@ -453,6 +453,16 @@ body{touch-action:manipulation}
 .join{display:flex;gap:10px;padding:12px;margin-bottom:22px;border-radius:22px}
 .join input{flex:1;min-width:0;padding:13px 14px;border-radius:14px;font-size:16px;font-family:inherit;background:rgba(0,0,0,.25);border:1px solid var(--stroke);color:var(--text);outline:none;text-transform:uppercase;letter-spacing:3px;text-align:center}
 .join button{padding:0 20px;border-radius:14px;border:1px solid rgba(255,255,255,.5);font-weight:750;font-family:inherit;cursor:pointer;color:#04180f;background:linear-gradient(150deg,#b6f7d4,#5fe0a0)}
+#rec{position:fixed;inset:0;z-index:90;background:#000;display:flex;flex-direction:column}
+#recCv{flex:1;min-height:0;width:100%;object-fit:contain;background:#000}
+.rec-bar,.rec-pts{display:flex;gap:10px;padding:10px 14px;background:rgba(0,0,0,.65)}
+.rec-bar{padding-top:calc(env(safe-area-inset-top,0px) + 10px)}
+.rec-pts{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 12px)}
+.rec-bar button,.rec-pts button{flex:1;padding:14px 6px;border-radius:16px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.14);color:#fff;font-family:inherit;font-weight:700;font-size:15px;cursor:pointer}
+.rec-bar button.on{background:#e0344a}
+.rec-pts button{background:linear-gradient(150deg,var(--c1,#5fe0a0),var(--c2,#1f7a3a));font-size:16px}
+.toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 14px);transform:translateX(-50%);z-index:120;padding:10px 16px;border-radius:14px;background:rgba(0,0,0,.78);color:#fff;font-size:14px;font-weight:650;pointer-events:none;max-width:90vw;text-align:center}
+.actions button{padding:15px 2px;font-size:13px}
 </style>
 </head>
 <body>
@@ -611,7 +621,7 @@ function pointLabel(m, i){
 
 function addPoint(p, step){
   const m = state.match;
-  if(!m || m.winner !== null) return;
+  if(!m || m.winner !== null || m.paused) return;
   pushHistory(m);
   if(navigator.vibrate) navigator.vibrate(12);
 
@@ -753,10 +763,11 @@ const fmtDur = ms => {
   const z = n => String(n).padStart(2,'0');
   return h ? `${h}:${z(mm)}:${z(ss)}` : `${mm}:${z(ss)}`;
 };
-const elapsed = m => (m.endedAt || Date.now()) - (m.startedAt || Date.now());
+const elapsed = m => (m.endedAt || m.pausedAt || Date.now()) - (m.startedAt || Date.now()) - (m.pauseTotal || 0);
 const fmtDate = t => new Date(t).toLocaleDateString('it-IT',{day:'numeric',month:'short'});
 
 function logMatch(m){
+  if(m.paused){ m.pauseTotal = (m.pauseTotal||0) + Date.now() - m.pausedAt; m.paused = false; m.pausedAt = null; }
   m.endedAt = Date.now();
   state.log.unshift({
     id:m.id, sportId:m.sportId, names:m.names.slice(), winner:m.winner,
@@ -913,7 +924,9 @@ function sheetHTML(){
       <label class="fld"><span>Nome 2</span>
         <input data-name="1" value="${esc(m.names[1])}" maxlength="20">
       </label>
-      ${m.mode === 'simple' ? '<button class="btn" data-action="finish">Termina e salva partita</button>' : ''}
+      <button class="btn ghost" data-action="voice">🎙 Comandi vocali: ${voice.on ? 'ON' : 'OFF'}</button>
+      <button class="btn ghost" data-action="recOpen">🎥 Registra con punteggio</button>
+      <button class="btn" data-action="finish">Termina e salva partita</button>
       ${liveHTML()}
       <button class="btn ghost" data-action="share">📸 Screenshot del risultato</button>
       <button class="btn danger" data-action="resetScore">Azzera punteggi</button>
@@ -951,7 +964,7 @@ function viewMatch(){
   return `<div class="page match" style="--c1:${s.c1};--c2:${s.c2}">
     <div class="nav">
       <button class="icon-btn glass" data-action="home">${ICONS.back}</button>
-      <div class="nav-title">${esc(s.name)}<small>${format}${m.golden?' · Punto d’oro':''} · <span id="tm">${fmtDur(elapsed(m))}</span>${live.on?' · 🔴 LIVE':''}</small></div>
+      <div class="nav-title">${esc(s.name)}<small>${format}${m.golden?' · Punto d’oro':''} · <span id="tm">${fmtDur(elapsed(m))}</span>${live.on?' · 🔴 LIVE':''}${voice.on?' · 🎙':''}${m.paused?' · ⏸':''}</small></div>
       <button class="icon-btn glass" data-action="settings">${ICONS.sliders}</button>
     </div>
     ${chipsHTML(m)}
@@ -959,9 +972,11 @@ function viewMatch(){
     <div class="actions">
       <button data-action="undo">Annulla</button>
       <button data-action="swap">Scambia</button>
-      <button data-action="newmatch">Nuova</button>
+      <button data-action="pause">⏸ Pausa</button>
+      <button data-action="finish">⏹ Fine</button>
     </div>
     ${m.winner !== null ? winHTML(m) : ''}
+    ${m.paused && m.winner === null ? pauseHTML() : ''}
     ${sheetHTML()}
   </div>`;
 }
@@ -1027,6 +1042,7 @@ function render(){
   else if(state.screen === 'watch') html = viewWatch();
   app.innerHTML = html;
   applyTheme();
+  syncVoice();
 
   if(state.screen !== prevScreen){
     const p = app.querySelector('.page');
@@ -1148,7 +1164,8 @@ document.addEventListener('click', e => {
         if(state.match && state.match.sportId === sid) state.match = null;
         state.screen = 'home'; save(); render();
       } break;
-    case 'finish': {
+    case 'finish': finishMatch(); break;
+    case 'oldFinish': {
       const m = state.match;
       if(m && m.winner === null && m.score[0] !== m.score[1]){
         pushHistory(m);
@@ -1164,6 +1181,12 @@ document.addEventListener('click', e => {
     case 'shareLive': shareLive(); break;
     case 'watch': joinWatch((document.getElementById('liveCode')||{}).value); break;
     case 'leave': leaveWatch(); break;
+    case 'pause': case 'unpause': togglePause(); break;
+    case 'voice': toggleVoice(); break;
+    case 'recOpen': openRec(); break;
+    case 'recToggle': recToggle(); break;
+    case 'recFlip': recFlip(); break;
+    case 'recClose': closeRec(); break;
     case 'stb': state.setup.superTb = el.dataset.v === '1'; render(); break;
     case 'shareText': {
       const m = state.match; if(!m || m.winner === null) break;
@@ -1266,7 +1289,7 @@ const NTFY = 'https://ntfy.sh/';
 const CODE_CH = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const newCode = () => Array.from({length:6}, () => CODE_CH[Math.floor(Math.random()*CODE_CH.length)]).join('');
 const liveLink = () => location.href.split('#')[0] + '#live=' + live.code;
-const wdur = m => m.winner !== null ? m.dur : m.dur + (Date.now() - watch.recv);
+const wdur = m => (m.winner !== null || m.paused) ? m.dur : m.dur + (Date.now() - watch.recv);
 
 function snapshot(){
   const m = state.match; let mm = null, sp = null;
@@ -1339,7 +1362,7 @@ function viewWatch(){
   const st = watch.status === 'live' ? 'In diretta' : 'Connessione in corso…';
   const wait = watch.hint ? 'Nessuna partita trovata con questo codice. Controlla che sia giusto e che chi arbitra abbia attivato la diretta: resto in ascolto.' : 'In attesa della partita…';
   const body = (m && s)
-    ? `<div class="ro">${chipsHTML(m)}${boardHTML(m)}</div>${m.winner !== null ? `<div class="glass win-banner">🏆 <b>${esc(m.names[m.winner])}</b> ha vinto la partita</div>` : ''}`
+    ? `<div class="ro">${chipsHTML(m)}${boardHTML(m)}</div>${m.paused && m.winner === null ? '<div class="glass win-banner">⏸ Partita in pausa</div>' : ''}${m.winner !== null ? `<div class="glass win-banner">🏆 <b>${esc(m.names[m.winner])}</b> ha vinto la partita</div>` : ''}`
     : `<div class="glass win-banner">${wait}</div>`;
   return `<div class="page match" style="--c1:${s ? s.c1 : '#5fe0a0'};--c2:${s ? s.c2 : '#1f7a3a'}">
     <div class="nav">
@@ -1350,6 +1373,195 @@ function viewWatch(){
     ${body}
     <p class="live-note">${st}</p>
   </div>`;
+}
+
+/* ===== PAUSA / FINE ===== */
+function togglePause(){
+  const m = state.match; if(!m || m.winner !== null) return;
+  if(m.paused){ m.pauseTotal = (m.pauseTotal||0) + Date.now() - m.pausedAt; m.paused = false; m.pausedAt = null; }
+  else { m.paused = true; m.pausedAt = Date.now(); }
+  state.sheet = false; save(); render();
+}
+function pauseHTML(){
+  return `<div class="overlay"><div class="win-card glass" style="max-width:320px">
+    <div class="trophy">⏸</div><h2>In pausa</h2><p>Il tempo è fermo e i punti sono bloccati</p>
+    <button class="btn" data-action="unpause">▶ Riprendi</button>
+    <button class="btn ghost" data-action="finish">⏹ Termina partita</button>
+    <button class="btn ghost" data-action="home">Esci (la partita resta salvata)</button>
+  </div></div>`;
+}
+function finishMatch(){
+  const m = state.match; if(!m || m.winner !== null) return;
+  let a, b;
+  if(m.mode === 'simple'){ a = m.score[0]; b = m.score[1]; }
+  else {
+    a = setsWon(m,0); b = setsWon(m,1);
+    if(a === b){
+      const cur = m.mode === 'tennis' ? (m.tb || m.games) : m.current;
+      a = cur[0]; b = cur[1];
+      if(a === b && m.mode === 'tennis'){ a = m.points[0]; b = m.points[1]; }
+    }
+  }
+  if(a === b){ alert('Punteggio in parità: segna un punto per decidere il vincitore.'); return; }
+  if(!confirm('Terminare la partita ora? Vince chi è in vantaggio.')) return;
+  pushHistory(m);
+  const w = a > b ? 0 : 1;
+  if(m.mode === 'tennis' && (m.tb || m.games[0] || m.games[1])) m.completed.push((m.tb || m.games).slice());
+  else if(m.mode === 'target' && (m.current[0] || m.current[1])) m.completed.push(m.current.slice());
+  m.winner = w;
+  logMatch(m); state.sheet = false; save(); render();
+}
+
+/* ===== COMANDI VOCALI ===== */
+const voice = {on:false, rec:null};
+function toast(t){ const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 1800); }
+function stopVoice(){ voice.on = false; try{ voice.rec && voice.rec.stop(); }catch(e){} voice.rec = null; }
+function syncVoice(){ if(voice.on && state.screen !== 'match') stopVoice(); }
+function toggleVoice(){
+  if(voice.on){ stopVoice(); state.sheet = false; render(); return; }
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if(!SR){ alert('Il riconoscimento vocale non è supportato da questo browser.'); return; }
+  const r = new SR(); r.lang = 'it-IT'; r.continuous = true; r.interimResults = false;
+  r.onresult = e => {
+    for(let i = e.resultIndex; i < e.results.length; i++){
+      if(e.results[i].isFinal){ const t = e.results[i][0].transcript.trim(); toast('🎙 ' + t); voiceCmd(t); }
+    }
+  };
+  r.onerror = e => { if(e.error === 'not-allowed' || e.error === 'service-not-allowed'){ voice.on = false; alert('Permesso al microfono negato.'); render(); } };
+  r.onend = () => { if(voice.on && voice.rec === r){ try{ r.start(); }catch(e){} } };
+  voice.rec = r; voice.on = true;
+  try{ r.start(); }catch(e){}
+  state.sheet = false; render();
+}
+function voiceCmd(t){
+  const m = state.match; if(!m || m.winner !== null) return;
+  t = t.toLowerCase();
+  if(/\b(annulla|indietro)\b/.test(t)){ undoMatch(); return; }
+  if(/\bpausa\b/.test(t)){ if(!m.paused) togglePause(); return; }
+  if(/\b(riprendi|continua|riparti)\b/.test(t)){ if(m.paused) togglePause(); return; }
+  if(/\b(punto|punti|segna|canestro|gol|goal)\b/.test(t)){
+    let st = 1;
+    if(m.mode === 'simple'){
+      const mm = /\b(tre|3|due|2)\s+punti\b/.exec(t);
+      if(mm){ st = /tre|3/.test(mm[1]) ? 3 : 2; t = t.replace(mm[0], ' '); }
+      if(!(m.steps || [1]).includes(st)) st = 1;
+    }
+    let p = -1;
+    [0,1].forEach(i => { const n = m.names[i].toLowerCase(); if(n.length > 1 && t.includes(n)) p = i; });
+    if(p < 0){
+      if(/\b(noi|uno|1|primo|prima|sinistra|casa)\b/.test(t)) p = 0;
+      else if(/\b(loro|due|2|secondo|seconda|destra|ospiti|avversari)\b/.test(t)) p = 1;
+    }
+    if(p < 0){ toast('Non ho capito a chi dare il punto'); return; }
+    addPoint(p, st);
+  }
+}
+
+/* ===== REGISTRAZIONE CON PUNTEGGIO ===== */
+const rec = {stream:null, vid:null, cv:null, mr:null, chunks:[], raf:0, facing:'environment', on:false, mime:''};
+async function startCam(){
+  stopCam();
+  try{
+    rec.stream = await navigator.mediaDevices.getUserMedia({video:{facingMode:rec.facing, width:{ideal:1280}, height:{ideal:720}}, audio:true});
+  }catch(e){
+    try{ rec.stream = await navigator.mediaDevices.getUserMedia({video:{facingMode:rec.facing}}); }
+    catch(e2){ alert('Impossibile aprire la fotocamera. Controlla i permessi del browser.'); return false; }
+  }
+  const v = document.createElement('video'); v.muted = true; v.playsInline = true; v.srcObject = rec.stream;
+  try{ await v.play(); }catch(e){}
+  rec.vid = v; return true;
+}
+function stopCam(){ if(rec.stream) rec.stream.getTracks().forEach(t => t.stop()); rec.stream = null; rec.vid = null; }
+async function openRec(){
+  if(!navigator.mediaDevices || !window.MediaRecorder){ alert('Registrazione non supportata da questo browser.'); return; }
+  state.sheet = false; render();
+  const s = getSport(state.match.sportId), el = document.createElement('div');
+  el.id = 'rec'; el.style.setProperty('--c1', s.c1); el.style.setProperty('--c2', s.c2);
+  el.innerHTML = `<div class="rec-bar"><button data-action="recToggle" id="recBtn">⏺ Registra</button><button data-action="recFlip">🔄 Camera</button><button data-action="recClose">✕ Chiudi</button></div>
+    <canvas id="recCv" width="1280" height="720"></canvas>
+    <div class="rec-pts"><button data-action="point" data-p="0" id="rp0"></button><button data-action="pause" style="flex:.5">⏸</button><button data-action="point" data-p="1" id="rp1"></button></div>`;
+  document.body.appendChild(el);
+  rec.cv = el.querySelector('#recCv');
+  if(!(await startCam())){ closeRec(); return; }
+  drawRec();
+}
+function drawScore(x, m, k){
+  const F = 'system-ui,-apple-system,Segoe UI,Roboto,sans-serif';
+  const rows = [0,1].map(i => {
+    let c;
+    if(m.mode === 'simple') c = [m.score[i]];
+    else {
+      c = m.completed.map(st => st[i]);
+      if(m.winner === null){
+        if(m.mode === 'tennis'){ c.push(m.tb ? m.tb[i] : m.games[i]); if(!m.tb) c.push(pointLabel(m,i)); }
+        else c.push(m.current[i]);
+      }
+    }
+    return {n:(m.winner === i ? '🏆 ' : '') + m.names[i], c};
+  });
+  const cols = Math.max(rows[0].c.length, 1), nw = 300*k, cw = 72*k, rh = 60*k, pad = 16*k, ox = 24*k, oy = 24*k;
+  const W = nw + cols*cw + pad*2, H = rh*2 + pad*2 + (m.paused ? 44*k : 0);
+  x.save(); x.globalAlpha = .88; x.fillStyle = '#06140d'; x.fillRect(ox, oy, W, H); x.globalAlpha = 1; x.textBaseline = 'middle';
+  rows.forEach((r,i) => {
+    const y = oy + pad + rh*i + rh/2;
+    x.textAlign = 'left'; x.fillStyle = '#fff'; x.font = `700 ${32*k}px ${F}`;
+    x.fillText(r.n, ox + pad, y, nw - 10*k);
+    x.textAlign = 'center'; x.font = `800 ${38*k}px ${F}`;
+    r.c.forEach((v,j) => {
+      x.fillStyle = (j === r.c.length-1 && m.winner === null) ? '#a8f5cd' : 'rgba(255,255,255,.8)';
+      x.fillText(String(v), ox + pad + nw + cw*j + cw/2, y);
+    });
+  });
+  if(m.paused){ x.textAlign = 'left'; x.fillStyle = '#ffd66b'; x.font = `700 ${28*k}px ${F}`; x.fillText('⏸ PAUSA', ox + pad, oy + pad + rh*2 + 22*k); }
+  x.restore();
+}
+function drawRec(){
+  const cv = rec.cv; if(!cv) return;
+  const x = cv.getContext('2d'), v = rec.vid;
+  if(v && v.videoWidth && !rec.on && (cv.width !== v.videoWidth || cv.height !== v.videoHeight)){ cv.width = v.videoWidth; cv.height = v.videoHeight; }
+  x.fillStyle = '#000'; x.fillRect(0, 0, cv.width, cv.height);
+  if(v && v.videoWidth) x.drawImage(v, 0, 0, cv.width, cv.height);
+  const m = state.match;
+  if(m){
+    drawScore(x, m, cv.width / 1280);
+    [0,1].forEach(i => { const b = document.getElementById('rp'+i), t = '＋ ' + m.names[i]; if(b && b.textContent !== t) b.textContent = t; });
+  }
+  rec.raf = requestAnimationFrame(drawRec);
+}
+function recToggle(){
+  const btn = document.getElementById('recBtn');
+  if(rec.on){ try{ rec.mr.stop(); }catch(e){} return; }
+  if(!rec.cv) return;
+  const mime = ['video/mp4;codecs=avc1','video/mp4','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'].find(t => MediaRecorder.isTypeSupported(t)) || '';
+  const out = rec.cv.captureStream(30);
+  if(rec.stream) rec.stream.getAudioTracks().forEach(t => out.addTrack(t));
+  rec.chunks = []; rec.mime = mime;
+  const mr = new MediaRecorder(out, mime ? {mimeType:mime, videoBitsPerSecond:4000000} : {});
+  mr.ondataavailable = e => { if(e.data && e.data.size) rec.chunks.push(e.data); };
+  mr.onstop = () => { rec.on = false; if(btn){ btn.textContent = '⏺ Registra'; btn.classList.remove('on'); } saveRec(); };
+  mr.start(1000); rec.mr = mr; rec.on = true;
+  btn.textContent = '⏹ Stop e salva'; btn.classList.add('on');
+}
+async function saveRec(){
+  if(!rec.chunks.length) return;
+  const type = (rec.mime || 'video/webm').split(';')[0], ext = type.includes('mp4') ? 'mp4' : 'webm';
+  const blob = new Blob(rec.chunks, {type}); rec.chunks = [];
+  const file = new File([blob], 'partita-scorely.' + ext, {type});
+  try{
+    if(navigator.canShare && navigator.canShare({files:[file]})){ await navigator.share({files:[file]}); return; }
+  }catch(e){ if(e && e.name === 'AbortError') return; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+async function recFlip(){
+  if(rec.on){ toast('Ferma prima la registrazione'); return; }
+  rec.facing = rec.facing === 'environment' ? 'user' : 'environment';
+  await startCam();
+}
+function closeRec(){
+  if(rec.on && rec.mr){ rec.mr.onstop = () => { rec.on = false; saveRec(); }; try{ rec.mr.stop(); }catch(e){} }
+  cancelAnimationFrame(rec.raf); rec.cv = null; stopCam();
+  const el = document.getElementById('rec'); if(el) el.remove();
 }
 
 let wl = null;
