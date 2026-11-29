@@ -454,7 +454,6 @@ body{touch-action:manipulation}
 .join input{flex:1;min-width:0;padding:13px 14px;border-radius:14px;font-size:16px;font-family:inherit;background:rgba(0,0,0,.25);border:1px solid var(--stroke);color:var(--text);outline:none;text-transform:uppercase;letter-spacing:3px;text-align:center}
 .join button{padding:0 20px;border-radius:14px;border:1px solid rgba(255,255,255,.5);font-weight:750;font-family:inherit;cursor:pointer;color:#04180f;background:linear-gradient(150deg,#b6f7d4,#5fe0a0)}
 </style>
-<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 </head>
 <body>
 <div class="bg"></div>
@@ -952,7 +951,7 @@ function viewMatch(){
   return `<div class="page match" style="--c1:${s.c1};--c2:${s.c2}">
     <div class="nav">
       <button class="icon-btn glass" data-action="home">${ICONS.back}</button>
-      <div class="nav-title">${esc(s.name)}<small>${format}${m.golden?' · Punto d’oro':''} · <span id="tm">${fmtDur(elapsed(m))}</span>${live.peer?' · 🔴 LIVE':''}</small></div>
+      <div class="nav-title">${esc(s.name)}<small>${format}${m.golden?' · Punto d’oro':''} · <span id="tm">${fmtDur(elapsed(m))}</span>${live.on?' · 🔴 LIVE':''}</small></div>
       <button class="icon-btn glass" data-action="settings">${ICONS.sliders}</button>
     </div>
     ${chipsHTML(m)}
@@ -1260,13 +1259,13 @@ function applyTheme(){
   if(meta) meta.setAttribute('content', shade(s.c2,.2));
 }
 
-/* ===== DIRETTA (PeerJS / WebRTC, nessun server tuo) ===== */
-const live  = {peer:null, code:'', conns:[], err:''};
-const watch = {peer:null, conn:null, code:'', snap:null, status:'idle', recv:0};
+/* ===== DIRETTA (relay pubblico ntfy.sh: niente P2P, funziona anche con 5G e se la pagina va in background) ===== */
+const live  = {on:false, code:'', err:'', timer:null};
+const watch = {es:null, code:'', snap:null, status:'idle', recv:0, hint:false};
+const NTFY = 'https://ntfy.sh/';
 const CODE_CH = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const newCode = () => Array.from({length:6}, () => CODE_CH[Math.floor(Math.random()*CODE_CH.length)]).join('');
 const liveLink = () => location.href.split('#')[0] + '#live=' + live.code;
-const refreshLive = () => { if(state.sheet) render(); };
 const wdur = m => m.winner !== null ? m.dur : m.dur + (Date.now() - watch.recv);
 
 function snapshot(){
@@ -1278,32 +1277,18 @@ function snapshot(){
   }
   return {t:'s', m:mm, sport:sp};
 }
+function publish(){
+  if(!live.on) return;
+  try{ fetch(NTFY + 'scorely-' + live.code, {method:'POST', body:JSON.stringify(snapshot())}).catch(() => {}); }catch(e){}
+}
 function broadcast(){
-  if(!live.peer) return;
-  const d = snapshot();
-  live.conns.forEach(c => { try{ if(c.open) c.send(d); }catch(e){} });
+  if(!live.on) return;
+  clearTimeout(live.timer);
+  const m = state.match;
+  live.timer = setTimeout(publish, m && m.winner !== null ? 0 : 700);
 }
-function startLive(){
-  if(typeof Peer === 'undefined'){ alert('Diretta non disponibile: serve una connessione internet.'); return; }
-  live.err = '';
-  const code = newCode(), p = new Peer('scorely-' + code);
-  live.peer = p; live.code = code; live.conns = [];
-  p.on('connection', c => {
-    live.conns.push(c);
-    c.on('open', () => { c.send(snapshot()); refreshLive(); });
-    c.on('close', () => { live.conns = live.conns.filter(x => x !== c); refreshLive(); });
-    c.on('error', () => {});
-  });
-  p.on('error', e => {
-    if(e.type === 'unavailable-id'){ try{p.destroy();}catch(_){} live.peer = null; startLive(); return; }
-    live.err = 'Connessione non riuscita, riprova.'; live.peer = null; live.code = ''; refreshLive();
-  });
-  p.on('disconnected', () => { try{ p.reconnect(); }catch(e){} });
-}
-function stopLive(){
-  try{ live.peer && live.peer.destroy(); }catch(e){}
-  live.peer = null; live.code = ''; live.conns = []; render();
-}
+function startLive(){ live.code = newCode(); live.on = true; live.err = ''; publish(); }
+function stopLive(){ clearTimeout(live.timer); live.on = false; live.code = ''; render(); }
 function copyLive(){
   if(navigator.clipboard) navigator.clipboard.writeText(liveLink()).then(() => alert('Link copiato!'));
 }
@@ -1312,11 +1297,10 @@ function shareLive(){
   if(navigator.share) navigator.share(d).catch(() => {}); else copyLive();
 }
 function liveHTML(){
-  if(!live.peer) return `<button class="btn" data-action="goLive">📡 Condividi in diretta</button>${live.err ? `<p class="live-note">${esc(live.err)}</p>` : ''}`;
-  const n = live.conns.filter(c => c.open).length;
+  if(!live.on) return `<button class="btn" data-action="goLive">📡 Condividi in diretta</button>`;
   return `<div class="live-box">
     <div class="live-code">${live.code}</div>
-    <small>${n} spettator${n===1?'e collegato':'i collegati'}</small>
+    <small>Gli spettatori ricevono ogni punto in tempo reale</small>
     <div class="two" style="margin-top:6px"><button class="btn ghost" data-action="copyLive">Copia link</button><button class="btn ghost" data-action="shareLive">Invia</button></div>
     <button class="btn danger" data-action="stopLive">Interrompi diretta</button>
   </div>`;
@@ -1324,26 +1308,26 @@ function liveHTML(){
 function joinWatch(code){
   code = (code || '').toUpperCase().replace(/[^A-Z0-9]/g,'');
   if(code.length !== 6){ alert('Il codice ha 6 caratteri.'); return; }
-  if(typeof Peer === 'undefined'){ alert('Diretta non disponibile: serve una connessione internet.'); return; }
   leaveWatch(true);
-  watch.code = code; watch.snap = null; watch.status = 'connecting';
+  watch.code = code; watch.snap = null; watch.status = 'connecting'; watch.hint = false;
   state.screen = 'watch'; render();
-  const p = new Peer(); watch.peer = p;
-  p.on('open', () => {
-    const c = p.connect('scorely-' + code, {reliable:true}); watch.conn = c;
-    c.on('open', () => { watch.status = 'live'; if(state.screen==='watch') render(); });
-    c.on('data', d => {
-      if(d && d.t === 's'){ watch.snap = d; watch.recv = Date.now(); watch.status = 'live'; if(state.screen==='watch') render(); }
-    });
-    c.on('close', () => { watch.status = 'closed'; if(state.screen==='watch') render(); });
-    c.on('error', () => {});
-  });
-  p.on('error', e => { watch.status = e.type === 'peer-unavailable' ? 'notfound' : 'error'; if(state.screen==='watch') render(); });
-  setTimeout(() => { if(watch.status === 'connecting'){ watch.status = 'notfound'; if(state.screen==='watch') render(); } }, 15000);
+  const es = new EventSource(NTFY + 'scorely-' + code + '/sse?since=latest'); watch.es = es;
+  es.onopen = () => { watch.status = 'live'; if(state.screen === 'watch') render(); };
+  es.onmessage = e => {
+    let ev, d;
+    try{ ev = JSON.parse(e.data); }catch(_){ return; }
+    if(ev.event !== 'message') return;
+    try{ d = JSON.parse(ev.message); }catch(_){ return; }
+    if(!d || d.t !== 's') return;
+    watch.snap = d; watch.recv = ev.time ? ev.time*1000 : Date.now(); watch.status = 'live';
+    if(state.screen === 'watch') render();
+  };
+  es.onerror = () => { watch.status = 'connecting'; if(state.screen === 'watch') render(); };
+  setTimeout(() => { if(watch.es === es && !watch.snap){ watch.hint = true; if(state.screen === 'watch') render(); } }, 8000);
 }
 function leaveWatch(silent){
-  try{ watch.peer && watch.peer.destroy(); }catch(e){}
-  watch.peer = null; watch.conn = null; watch.snap = null; watch.status = 'idle';
+  try{ watch.es && watch.es.close(); }catch(e){}
+  watch.es = null; watch.snap = null; watch.status = 'idle';
   if(!silent){
     state.screen = 'home';
     try{ history.replaceState(null, '', location.pathname + location.search); }catch(e){}
@@ -1352,10 +1336,11 @@ function leaveWatch(silent){
 }
 function viewWatch(){
   const sn = watch.snap, m = sn && sn.m, s = sn && sn.sport;
-  const st = {connecting:'Connessione in corso…', notfound:'Partita non trovata. Controlla il codice o riprova.', error:'Errore di connessione.', closed:'La diretta è stata interrotta.', live:'In diretta'}[watch.status] || '';
+  const st = watch.status === 'live' ? 'In diretta' : 'Connessione in corso…';
+  const wait = watch.hint ? 'Nessuna partita trovata con questo codice. Controlla che sia giusto e che chi arbitra abbia attivato la diretta: resto in ascolto.' : 'In attesa della partita…';
   const body = (m && s)
     ? `<div class="ro">${chipsHTML(m)}${boardHTML(m)}</div>${m.winner !== null ? `<div class="glass win-banner">🏆 <b>${esc(m.names[m.winner])}</b> ha vinto la partita</div>` : ''}`
-    : `<div class="glass win-banner">${watch.status === 'live' ? 'In attesa dell’inizio della partita…' : st}</div>`;
+    : `<div class="glass win-banner">${wait}</div>`;
   return `<div class="page match" style="--c1:${s ? s.c1 : '#5fe0a0'};--c2:${s ? s.c2 : '#1f7a3a'}">
     <div class="nav">
       <button class="icon-btn glass" data-action="leave">${ICONS.back}</button>
