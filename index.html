@@ -531,6 +531,19 @@ body{touch-action:manipulation}
 .sk-ms{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;width:100%;max-width:460px}
 .sk-m{display:flex;gap:2px;padding:4px;border-radius:10px;background:rgba(255,255,255,.12);cursor:pointer}
 .sk-b{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;width:100%;max-width:460px}
+.oc{aspect-ratio:1;border:1px solid rgba(0,0,0,.4);background:#1f7a3a;padding:0;display:flex;align-items:center;justify-content:center;position:relative;cursor:pointer}
+.oc.hl::after{content:'';position:absolute;width:26%;height:26%;border-radius:50%;background:rgba(255,255,255,.55)}
+.od{width:80%;height:80%;border-radius:50%;box-shadow:0 2px 4px rgba(0,0,0,.6)}
+.od.b{background:#151515}.od.w{background:#f4f4f4}
+.nvg{display:grid;grid-template-columns:repeat(10,1fr);gap:2px;width:min(92vw,330px)}
+.nv{aspect-ratio:1;border:0;border-radius:4px;background:rgba(255,255,255,.14);font-size:11px;padding:0;color:#fff;cursor:pointer}
+.nv.sh{background:rgba(255,255,255,.5)}.nv.m{background:rgba(120,170,255,.45)}.nv.h{background:#e0344a}.nv.s{background:#7a1020}
+.uc{width:52px;height:78px;border-radius:10px;border:2px solid #fff;color:#fff;font-weight:800;font-size:20px;font-family:inherit;cursor:pointer;padding:0;text-shadow:0 1px 3px rgba(0,0,0,.5)}
+.uc.ok{outline:3px solid #ffd166}
+.uc.big{width:64px;height:96px;font-size:26px}
+.onl{padding:14px;border-radius:22px;margin-bottom:22px;display:flex;flex-direction:column;gap:10px}
+.onl b{font-size:15px}
+.onl .search{margin-bottom:0}
 </style>
 </head>
 <body>
@@ -894,9 +907,13 @@ function viewHome(){
       <input id="liveCode" maxlength="6" placeholder="Codice diretta" autocomplete="off" autocapitalize="characters">
       <button data-action="watch">📡 Guarda</button>
     </div>
-    <div class="join glass">
-      <input id="roomCode" maxlength="6" placeholder="Gioca online: codice stanza" autocomplete="off" autocapitalize="characters">
-      <button data-action="roomJoin">🌐 Entra</button>
+    <div class="onl glass">
+      <b>🌐 Gioca online con un amico</b>
+      <input id="myName" class="search" maxlength="20" placeholder="Il tuo nome" value="${esc(savedName())}" autocomplete="off">
+      ${state.onlPick
+        ? `<div class="sc-info">Scegli il gioco:</div><div class="sk-b">${['tris','forza4','dama','scacchi'].map(id => `<button class="seg-btn" data-action="roomMake" data-v="${id}">${esc(getSport(id).name)}</button>`).join('')}<button class="seg-btn" data-action="roomCancel">✕</button></div>`
+        : `<div class="join" style="padding:0;margin:0"><input id="roomCode" maxlength="6" placeholder="Codice stanza" autocomplete="off" autocapitalize="characters"><button data-action="roomJoin">Entra</button></div>
+           <button class="cta" data-action="roomNew">➕ Crea una stanza</button>`}
     </div>
     <input id="q" class="search" placeholder="Cerca un gioco…" value="${esc(state.q)}" autocomplete="off">
     <div class="cats">${[['tutti','Tutti'],['sport','Sport'],['carte','Carte'],['tavolo','Da tavolo']].map(([v,l]) => `<button class="cat ${state.cat===v?'on':''}" data-action="cat" data-v="${v}">${l}</button>`).join('')}</div>
@@ -1355,7 +1372,18 @@ document.addEventListener('click', e => {
     case 'skDump': skDump(); break;
     case 'skMeld': skMeld(+el.dataset.i); break;
     case 'bsTap': bsTap(+el.dataset.i); break;
+    case 'otCell': otCell(+el.dataset.i); break;
+    case 'unTap': unTap(+el.dataset.i); break;
+    case 'unDeck': unDeckBtn(); break;
+    case 'unColor': unColor(+el.dataset.i); break;
+    case 'nvCell': nvCell(+el.dataset.i); break;
     case 'netHost': netHost(); break;
+    case 'roomNew': state.onlPick = true; render(); break;
+    case 'roomCancel': state.onlPick = false; render(); break;
+    case 'roomMake': roomMake(el.dataset.v); break;
+    case 'netShare': netShare(); break;
+    case 'netCopy': netCopy(); break;
+    case 'react': netPub({t:'emo', e:el.dataset.v}); toast('Tu: ' + el.dataset.v); break;
     case 'roomJoin': netJoin((document.getElementById('roomCode') || {}).value); break;
     case 'scTap': scTap(+el.dataset.i); break;
     case 'scPick': scPick(+el.dataset.i); break;
@@ -1389,6 +1417,7 @@ document.addEventListener('click', e => {
 });
 
 document.addEventListener('input', e => {
+  if(e.target.id === 'myName'){ try{ localStorage.setItem('scorely_name', e.target.value); }catch(_){} return; }
   const qq = e.target.closest('#q');
   if(qq){ state.q = qq.value; render(); const q2 = document.getElementById('q'); if(q2){ q2.focus(); q2.setSelectionRange(q2.value.length, q2.value.length); } return; }
   const sn = e.target.closest('[data-sname]');
@@ -1598,7 +1627,7 @@ function finishSimple(m){
 }
 
 /* ===== GIOCHI GIOCABILI: TRIS E FORZA 4 ===== */
-const PLAY = {tris:1, forza4:1, dama:1, scopa:1, scacchi:1, scala40:1, briscola:1};
+const PLAY = {tris:1, forza4:1, dama:1, scopa:1, scacchi:1, scala40:1, briscola:1, tressette:1, othello:1, uno:1, navale:1};
 function playSetup(cfg, s){
   if(!PLAY[s.id]) return '';
   return `<div class="fld"><span>Come vuoi usarlo?</span><div class="seg">
@@ -1646,7 +1675,7 @@ function f4Move(b, hard){
 const pgName = p => (p === 1 && pg.mode !== 'pvp' && pg.mode !== 'online') ? 'Computer' : state.match.names[p];
 function openPg(){
   const m = state.match; if(!m || !PLAY[m.sportId]) return;
-  if(m.sportId === 'scala40' && m.names.length !== 2){ toast('Per giocare qui scegli 2 giocatori'); return; }
+  if((m.sportId === 'scala40' || m.sportId === 'uno') && m.names.length !== 2){ toast('Per giocare qui scegli 2 giocatori'); return; }
   state.sheet = false; render();
   const old = document.getElementById('pg'); if(old) old.remove();
   const s = getSport(m.sportId), el = document.createElement('div');
@@ -1661,7 +1690,7 @@ function pgNew(){
   pg.over = false; pg.msg = ''; pg.last = -1;
   pg.b = Array(pg.game === 'tris' ? 9 : 42).fill(-1);
   pg.turn = pg.first; pg.first = 1 - pg.first;
-  if(pg.game === 'dama') dmInit(); else if(pg.game === 'scopa') scInit(); else if(pg.game === 'scacchi') chInit(); else if(pg.game === 'scala40') skInit(); else if(pg.game === 'briscola') bsInit();
+  if(pg.game === 'dama') dmInit(); else if(pg.game === 'scopa') scInit(); else if(pg.game === 'scacchi') chInit(); else if(pg.game === 'scala40') skInit(); else if(pg.game === 'briscola' || pg.game === 'tressette') bsInit(); else if(pg.game === 'othello') otInit(); else if(pg.game === 'uno') unInit(); else if(pg.game === 'navale') nvInit();
   pgDraw(); pgAI();
 }
 function pgPlay(i){
@@ -1685,7 +1714,10 @@ function pgAI(){
   if(pg.game === 'scopa') return scAIgo();
   if(pg.game === 'scacchi') return chAI();
   if(pg.game === 'scala40') return skAI();
-  if(pg.game === 'briscola') return bsAI();
+  if(pg.game === 'briscola' || pg.game === 'tressette') return bsAI();
+  if(pg.game === 'othello') return otAI();
+  if(pg.game === 'uno') return unAI();
+  if(pg.game === 'navale') return nvAI();
   if(pg.over || pg.mode === 'pvp' || pg.mode === 'online' || pg.turn !== 1) return;
   setTimeout(() => {
     if(pg.over || pg.turn !== 1 || !document.getElementById('pg')) return;
@@ -1702,6 +1734,9 @@ function pgDraw(){
   if(pg.mode === 'online' && !net.ready) return pgPanel();
   if(pg.game === 'scacchi') return chDraw();
   if(pg.game === 'scala40') return skDraw();
+  if(pg.game === 'othello') return otDraw();
+  if(pg.game === 'uno') return unDraw();
+  if(pg.game === 'navale') return nvDraw();
   if(pg.game === 'briscola') return bsDraw();
   if(pg.game === 'dama') return dmDraw();
   if(pg.game === 'scopa') return scDraw();
@@ -1715,15 +1750,15 @@ function pgDrawGrid(){
     ? `<button class="pc t${v} ${i===pg.last?'anim':''} ${wl.includes(i)?'w':''}" data-action="pgCell" data-i="${i}">${v < 0 ? '' : v === 0 ? '✕' : '◯'}</button>`
     : `<button class="pc f${v} ${i===pg.last?'drop':''} ${wl.includes(i)?'w':''}" data-action="pgCell" data-i="${i%7}"></button>`).join('');
   const modes = [['pvp','2 giocatori'],['easy','Facile'],['hard','Difficile'],['online','🌐 Online']];
-  el.innerHTML = `<div class="pg-top"><button data-action="pgClose">✕</button><b>${esc(s.name)}</b><span style="width:40px"></span></div>
+  el.innerHTML = `<div class="pg-top"><button data-action="pgClose">✕</button><b>${esc(s.name)}</b><span style="min-width:40px;font-size:12px;text-align:right">${netBadge()}</span></div>
     <div class="pg-score">
       <div class="${pg.turn===0&&!pg.over?'on':''}">${esc(pgName(0))}<big>${m.score[0]}</big></div>
       <div class="${pg.turn===1&&!pg.over?'on':''}">${esc(pgName(1))}<big>${m.score[1]}</big></div>
     </div>
     <div class="pg-board ${t?'tris':'f4'}">${cells}</div>
-    <p class="pg-msg">${pg.msg || ('Tocca a ' + esc(pgName(pg.turn)))}</p>
+    <p class="pg-msg">${turnMsg()}</p>
     <div class="seg">${modes.map(([v,l]) => `<button class="seg-btn ${pg.mode===v?'on':''}" data-action="pgMode" data-v="${v}">${l}</button>`).join('')}</div>
-    <button class="cta" style="max-width:460px" data-action="pgNew">Nuova mano</button>`;
+    <button class="cta" style="max-width:460px" data-action="pgNew">Nuova mano</button>${netReact()}`;
 }
 
 function addBoth(a, b){
@@ -1740,15 +1775,16 @@ function pgFinish(w){
 }
 function pgFrame(inner){
   const m = state.match, s = getSport(m.sportId);
-  const modes = (pg.game === 'scopa' || pg.game === 'scala40' || pg.game === 'briscola') ? [['easy','Facile'],['hard','Difficile']] : [['pvp','2 giocatori'],['easy','Facile'],['hard','Difficile'],['online','🌐 Online']];
-  return `<div class="pg-top"><button data-action="pgClose">✕</button><b>${esc(s.name)}</b><span style="width:40px"></span></div>
+  const ONLY_CPU = {scopa:1, scala40:1, briscola:1, tressette:1, uno:1, navale:1};
+  const modes = ONLY_CPU[pg.game] ? [['easy','Facile'],['hard','Difficile']] : pg.game === 'othello' ? [['pvp','2 giocatori'],['easy','Facile'],['hard','Difficile']] : [['pvp','2 giocatori'],['easy','Facile'],['hard','Difficile'],['online','🌐 Online']];
+  return `<div class="pg-top"><button data-action="pgClose">✕</button><b>${esc(s.name)}</b><span style="min-width:40px;font-size:12px;text-align:right">${netBadge()}</span></div>
     <div class="pg-score">
       <div class="${pg.turn===0&&!pg.over?'on':''}">${esc(pgName(0))}<big>${m.score[0]}</big></div>
       <div class="${pg.turn===1&&!pg.over?'on':''}">${esc(pgName(1))}<big>${m.score[1]}</big></div>
     </div>${inner}
-    <p class="pg-msg">${pg.msg || ('Tocca a ' + esc(pgName(pg.turn)))}</p>
+    <p class="pg-msg">${turnMsg()}</p>
     <div class="seg">${modes.map(([v,l]) => `<button class="seg-btn ${pg.mode===v?'on':''}" data-action="pgMode" data-v="${v}">${l}</button>`).join('')}</div>
-    <button class="cta" style="max-width:460px" data-action="pgNew">Nuova mano</button>`;
+    <button class="cta" style="max-width:460px" data-action="pgNew">Nuova mano</button>${netReact()}`;
 }
 
 /* ===== DAMA (italiana: catture obbligatorie, i pedoni non mangiano le dame) ===== */
@@ -1975,13 +2011,21 @@ function f4Cells(b, i){
 }
 
 /* ===== ONLINE (stanza condivisa via ntfy.sh) ===== */
-const net = {es:null, code:'', role:'', seq:0, seen:{}, ready:false};
+const net = {es:null, code:'', role:'', seq:0, seen:{}, ready:false, conn:true, left:false};
+const ONLINE = {tris:1, forza4:1, dama:1, scacchi:1};
+const savedName = () => { try{ return (localStorage.getItem('scorely_name') || '').trim().slice(0, 20); }catch(e){ return ''; } };
+const myName = () => savedName() || 'Ospite';
+const netBadge = () => (pg.mode !== 'online' || !net.ready) ? '' : net.left ? '⚪ uscito' : net.conn === false ? '🟡 riconnetto…' : '🟢 online';
+const turnMsg = () => pg.msg || (pg.mode === 'online' ? (pg.turn === pg.me ? '🟢 Tocca a te!' : '⏳ Aspetta ' + esc(pgName(pg.turn)) + '…') : 'Tocca a ' + esc(pgName(pg.turn)));
+const netReact = () => (pg.mode === 'online' && net.ready && !net.left) ? '<div class="sk-b">' + ['👍','😂','😮','🔥','🤝'].map(e => `<button class="seg-btn" data-action="react" data-v="${e}">${e}</button>`).join('') + '</div>' : '';
 function netPub(o){
   if(!net.code) return;
   try{ fetch(NTFY + 'scorelyg-' + net.code, {method:'POST', body:JSON.stringify(Object.assign({r:net.role, n:++net.seq}, o))}).catch(() => {}); }catch(e){}
 }
 function netSub(fn){
   const es = new EventSource(NTFY + 'scorelyg-' + net.code + '/sse?since=all'); net.es = es;
+  es.onopen = () => { net.conn = true; if(document.getElementById('pg')) pgDraw(); };
+  es.onerror = () => { net.conn = false; if(document.getElementById('pg')) pgDraw(); };
   es.onmessage = e => {
     let ev, d;
     try{ ev = JSON.parse(e.data); }catch(_){ return; }
@@ -1992,7 +2036,8 @@ function netSub(fn){
     fn(d);
   };
 }
-function closeNet(){ try{ net.es && net.es.close(); }catch(e){} net.es = null; net.code = ''; net.role = ''; net.ready = false; net.seq = 0; net.seen = {}; }
+function closeNet(){ if(net.code && net.ready) netPub({t:'bye'}); try{ net.es && net.es.close(); }catch(e){} net.es = null; net.code = ''; net.role = ''; net.ready = false; net.seq = 0; net.seen = {}; net.conn = true; net.left = false; }
+if(typeof addEventListener === 'function') addEventListener('pagehide', () => { if(net.code && net.ready){ try{ navigator.sendBeacon(NTFY + 'scorelyg-' + net.code, JSON.stringify({r:net.role, n:++net.seq, t:'bye'})); }catch(e){} } });
 function pgSetMode(v){
   if(pg.mode === 'online' && v !== 'online') closeNet();
   pg.mode = v;
@@ -2006,11 +2051,27 @@ function pgNewUser(){
 function pgPanel(){
   const el = document.getElementById('pg'); if(!el || !state.match) return;
   el.innerHTML = pgFrame(net.role === 'host' && net.code
-    ? `<div class="sc-info">Codice stanza</div><div class="live-code">${net.code}</div><div class="sc-info" style="max-width:380px">Il tuo avversario deve scrivere questo codice nel riquadro “Gioca online” della home e premere Entra. Resto in attesa…</div>`
+    ? `<div class="sc-info">Codice stanza</div><div class="live-code">${net.code}</div>
+       <div class="sk-b"><button class="seg-btn" data-action="netShare">📤 Invia link</button><button class="seg-btn" data-action="netCopy">Copia codice</button></div>
+       <div class="sc-info" style="max-width:380px">Manda il link al tuo amico: toccandolo entra da solo nella partita. Oppure digli di scrivere il codice nel riquadro “Gioca online” della home.</div>`
     : `<div class="sc-info" style="max-width:380px">Gioca contro un amico a distanza (serve internet su entrambi i telefoni).</div><button class="cta" style="max-width:460px" data-action="netHost">Crea stanza</button>`);
 }
+const netLink = () => location.href.split('#')[0] + '#room=' + net.code;
+function netShare(){
+  const g = getSport(state.match.sportId).name;
+  const d = {title:'Giochiamo a ' + g, text:`Sfidami a ${g} su Scorely! Codice stanza: ${net.code}`, url:netLink()};
+  if(navigator.share) navigator.share(d).catch(() => {}); else netCopy();
+}
+function netCopy(){ if(navigator.clipboard) navigator.clipboard.writeText(netLink()).then(() => toast('Link copiato!')); }
+function roomMake(id){
+  const s = getSport(id); state.onlPick = false;
+  state.setup = {sportId:id, goal:(s.goals||[])[0] || 0, players:2, n0:'', n1:'', play:'play', setsToWin:2, target:11};
+  state.match = createMatch(s, state.setup); state.match.names[0] = savedName() || 'Giocatore 1';
+  state.screen = 'match'; state.sheet = false; save(); render();
+  openPg(); pgSetMode('online'); netHost();
+}
 function netHost(){
-  const m = state.match; if(!m || !PLAY[m.sportId] || m.sportId === 'scopa') return;
+  const m = state.match; if(!m || !ONLINE[m.sportId]) return;
   closeNet(); net.code = newCode(); net.role = 'host'; net.ready = false; pg.me = 0; pg.msg = 'In attesa dell’avversario…';
   netSub(netOn);
   netPub({t:'hello', sportId:m.sportId, name:m.names[0], goal:m.goal});
@@ -2025,13 +2086,13 @@ function netJoin(raw){
   setTimeout(() => { if(net.code === code && !net.ready){ toast('Stanza non trovata'); closeNet(); } }, 9000);
 }
 function startGuest(d){
-  if(!PLAY[d.sportId] || d.sportId === 'scopa'){ toast('Gioco non supportato online'); closeNet(); return; }
+  if(!ONLINE[d.sportId]){ toast('Gioco non supportato online'); closeNet(); return; }
   const s = getSport(d.sportId);
   state.setup = {sportId:s.id, goal:d.goal || (s.goals||[])[0] || 0, players:2, n0:'', n1:'', play:'play', setsToWin:2, target:11};
-  state.match = createMatch(s, state.setup); state.match.names = [d.name || 'Giocatore 1', 'Ospite'];
+  state.match = createMatch(s, state.setup); state.match.names = [d.name || 'Giocatore 1', myName()];
   state.screen = 'match'; state.sheet = false; save(); render();
   net.ready = true; openPg(); pg.mode = 'online'; pg.me = 1; pg.first = 0; pgNew();
-  netPub({t:'join', name:'Ospite'});
+  netPub({t:'join', name:myName()});
 }
 function netOn(d){
   if(d.t === 'join' && net.role === 'host' && !net.ready){
@@ -2046,7 +2107,10 @@ function netOn(d){
       else if(pg.game === 'scacchi'){ const mv = pg.ch.ms.find(x => x.f === d.a && x.t === d.z); if(mv) chDo(mv); }
       else pgPlay(d.i);
     } finally { pg.rx = false; }
+    if(navigator.vibrate) navigator.vibrate(40);
   } else if(d.t === 'new'){ pgNew(); }
+  else if(d.t === 'emo'){ toast(pgName(1 - pg.me) + ': ' + d.e); if(navigator.vibrate) navigator.vibrate(30); }
+  else if(d.t === 'bye'){ net.left = true; pg.over = true; pg.msg = 'L’avversario ha lasciato la partita'; pgDraw(); }
 }
 
 /* ===== SCACCHI (regole complete, promozione automatica a donna) ===== */
@@ -2387,13 +2451,20 @@ function skDraw(){
 
 /* ===== BRISCOLA (contro il computer) ===== */
 const BO = [1,3,10,9,8,7,6,5,4,2], BP = {1:11,3:10,10:4,9:3,8:2};
-const bsStr = v => BO.indexOf(v), bsPts = c => BP[c.v] || 0;
+const TO = [3,2,1,10,9,8,7,6,5,4];
+const bsStr = v => (pg.game === 'tressette' ? TO : BO).indexOf(v);
+const bsPts = c => pg.game === 'tressette' ? (c.v === 1 ? 3 : [2,3,10,9,8].includes(c.v) ? 1 : 0) : (BP[c.v] || 0);
+const bsLegal = (p, hi) => {
+  const bs = pg.bs, lead = bs.table[1-p], card = bs.hand[p][hi];
+  if(pg.game !== 'tressette' || bs.deck.length || !lead || !card || card.s === lead.s) return true;
+  return !bs.hand[p].some(c => c.s === lead.s);
+};
 function bsInit(){
   const deck = scDeck();
-  const bs = pg.bs = {deck, trump:deck[deck.length-1], hand:[[],[]], took:[[],[]], table:[null,null], lock:false, lead:pg.turn};
-  for(let k = 0; k < 3; k++) [0,1].forEach(p => bs.hand[p].push(deck.shift()));
+  const bs = pg.bs = {deck, trump:pg.game === 'tressette' ? null : deck[deck.length-1], hand:[[],[]], took:[[],[]], table:[null,null], lock:false, lead:pg.turn};
+  for(let k = 0; k < (pg.game === 'tressette' ? 10 : 3); k++) [0,1].forEach(p => bs.hand[p].push(deck.shift()));
 }
-function bsTap(hi){ const bs = pg.bs; if(pg.over || pg.turn !== 0 || bs.lock || !bs.hand[0][hi]) return; bsPlay(0, hi); }
+function bsTap(hi){ const bs = pg.bs; if(pg.over || pg.turn !== 0 || bs.lock || !bs.hand[0][hi]) return; if(!bsLegal(0, hi)){ toast('Devi rispondere al seme'); return; } bsPlay(0, hi); }
 function bsPlay(p, hi){
   const bs = pg.bs;
   if(!bs.table[1-p]) bs.lead = p;
@@ -2404,8 +2475,8 @@ function bsPlay(p, hi){
 function bsResolve(){
   const bs = pg.bs; if(!bs || pg.over) return;
   const lead = bs.lead, fol = 1 - lead, a = bs.table[lead], b = bs.table[fol];
-  const win = (b.s === a.s ? bsStr(b.v) < bsStr(a.v) : b.s === bs.trump.s) ? fol : lead;
-  bs.took[win].push(a, b); bs.table = [null, null];
+  const win = (b.s === a.s ? bsStr(b.v) < bsStr(a.v) : (bs.trump && b.s === bs.trump.s)) ? fol : lead;
+  bs.took[win].push(a, b); bs.table = [null, null]; bs.lastWin = win;
   if(bs.deck.length){ bs.hand[win].push(bs.deck.shift()); bs.hand[1-win].push(bs.deck.shift()); }
   bs.lead = win; pg.turn = win; bs.lock = false;
   pg.msg = pgName(win) + ' prende la mano';
@@ -2414,6 +2485,14 @@ function bsResolve(){
 }
 function bsEnd(){
   const bs = pg.bs, pts = bs.took.map(t => t.reduce((x, c) => x + bsPts(c), 0));
+  if(pg.game === 'tressette'){
+    const pp = pts.map((t, i) => Math.floor((t + (bs.lastWin === i ? 3 : 0)) / 3));
+    pg.over = true; pg.msg = `Mano finita: ${pgName(0)} +${pp[0]} · ${pgName(1)} +${pp[1]}`;
+    if(pp[0] > pp[1]) confetti();
+    addBoth(pp[0], pp[1]); pgDraw();
+    if(state.match && state.match.winner !== null) setTimeout(closePg, 2400);
+    return;
+  }
   const w = pts[0] > 60 ? 0 : pts[1] > 60 ? 1 : -1;
   if(w < 0){ pg.over = true; pg.msg = 'Pareggio 60 – 60'; pgDraw(); return; }
   pgFinish(w); pg.msg = `Punti ${pts[0]} – ${pts[1]}. ` + pg.msg; pgDraw();
@@ -2422,7 +2501,7 @@ function bsAI(){
   const bs = pg.bs; if(pg.over || pg.turn !== 1 || bs.lock) return;
   setTimeout(() => {
     if(pg.over || pg.turn !== 1 || bs.lock || !document.getElementById('pg')) return;
-    const h = bs.hand[1], tr = bs.trump.s, cost = c => bsPts(c) + (c.s === tr ? 20 : 0) + (9 - bsStr(c.v))*.1;
+    const h = bs.hand[1], tr = bs.trump ? bs.trump.s : -1, cost = c => bsPts(c) + (c.s === tr ? 20 : 0) + (9 - bsStr(c.v))*.1;
     let hi = Math.floor(Math.random()*h.length);
     if(pg.mode === 'hard'){
       const a = bs.table[0];
@@ -2432,6 +2511,7 @@ function bsAI(){
         else hi = h.map((c, i) => ({c, i})).sort((x, y) => cost(x.c) - cost(y.c))[0].i;
       } else hi = h.map((c, i) => ({c, i})).sort((x, y) => cost(x.c) - cost(y.c))[0].i;
     }
+    if(!bsLegal(1, hi)) hi = h.findIndex((c, i) => bsLegal(1, i));
     bsPlay(1, hi);
   }, 700);
 }
@@ -2440,10 +2520,231 @@ function bsDraw(){
   const cd = (c, attr, cls) => `<button class="cd s${c.s} ${cls || ''}" ${attr}>${VL[c.v]}<small>${SU[c.s]}</small></button>`;
   const pts = bs.took.map(t => t.reduce((x, c) => x + bsPts(c), 0));
   el.innerHTML = pgFrame(`<div class="sc-info">${esc(pgName(1))}: ${bs.hand[1].length} carte · punti presi ${pts[1]} · mazzo ${bs.deck.length}</div>
-    <div class="sc-t">${bs.deck.length ? cd(bs.trump, 'disabled', 'sm') : ''}<span class="sc-info">Briscola ${SU[bs.trump.s]}</span></div>
+    ${bs.trump ? `<div class="sc-t">${bs.deck.length ? cd(bs.trump, 'disabled', 'sm') : ''}<span class="sc-info">Briscola ${SU[bs.trump.s]}</span></div>` : '<div class="sc-info">Senza briscola · a mazzo finito devi rispondere al seme</div>'}
     <div class="sc-t">${[1,0].map(p => bs.table[p] ? cd(bs.table[p], 'disabled', 'new') : '').join('') || '<i class="sc-info">Gioca una carta</i>'}</div>
     <div class="sc-info">Le tue carte · punti presi ${pts[0]}</div>
     <div class="sc-h">${bs.hand[0].map((c, i) => cd(c, `data-action="bsTap" data-i="${i}"`)).join('')}</div>`);
+}
+
+/* ===== OTHELLO / REVERSI ===== */
+const OW = [[100,-20,10,5,5,10,-20,100],[-20,-50,-2,-2,-2,-2,-50,-20],[10,-2,1,1,1,1,-2,10],[5,-2,1,0,0,1,-2,5],[5,-2,1,0,0,1,-2,5],[10,-2,1,1,1,1,-2,10],[-20,-50,-2,-2,-2,-2,-50,-20],[100,-20,10,5,5,10,-20,100]].flat();
+function otFlips(b, i, p){
+  if(b[i] >= 0) return [];
+  const r = i >> 3, c = i & 7, out = [];
+  for(const [dr, dc] of KG){
+    let rr = r+dr, cc = c+dc; const line = [];
+    while(rr >= 0 && rr < 8 && cc >= 0 && cc < 8 && b[rr*8+cc] === 1-p){ line.push(rr*8+cc); rr += dr; cc += dc; }
+    if(line.length && rr >= 0 && rr < 8 && cc >= 0 && cc < 8 && b[rr*8+cc] === p) out.push(...line);
+  }
+  return out;
+}
+const otMoves = (b, p) => { const m = []; for(let i = 0; i < 64; i++) if(b[i] < 0 && otFlips(b, i, p).length) m.push(i); return m; };
+function otPlace(b, i, p){ const nb = b.slice(); otFlips(b, i, p).forEach(k => { nb[k] = p; }); nb[i] = p; return nb; }
+function otSearch(b, p, d, a, be){
+  const ms = otMoves(b, p);
+  if(!ms.length){
+    if(!otMoves(b, 1-p).length) return (b.filter(x => x === 1).length - b.filter(x => x === 0).length) * 100;
+    return otSearch(b, 1-p, d, a, be);
+  }
+  if(d === 0){ let sc = 0; for(let i = 0; i < 64; i++){ if(b[i] === 1) sc += OW[i]; else if(b[i] === 0) sc -= OW[i]; } return sc; }
+  let best = p === 1 ? -1e9 : 1e9;
+  for(const m of ms){
+    const e = otSearch(otPlace(b, m, p), 1-p, d-1, a, be);
+    if(p === 1){ best = Math.max(best, e); a = Math.max(a, best); } else { best = Math.min(best, e); be = Math.min(be, best); }
+    if(a >= be) break;
+  }
+  return best;
+}
+function otInit(){
+  const b = Array(64).fill(-1); b[27] = 1; b[36] = 1; b[28] = 0; b[35] = 0;
+  pg.turn = 0; pg.ot = {b, ms:otMoves(b, 0), last:-1};
+}
+function otCell(i){
+  const o = pg.ot; if(pg.over || !o) return;
+  if(pg.mode !== 'pvp' && pg.turn === 1) return;
+  if(o.ms.includes(i)) otDo(i);
+}
+function otDo(i){
+  const o = pg.ot, p = pg.turn;
+  o.b = otPlace(o.b, i, p); o.last = i; pg.msg = '';
+  let nxt = 1 - p, ms = otMoves(o.b, nxt);
+  if(!ms.length){
+    const mine = otMoves(o.b, p);
+    if(!mine.length){ otEnd(); return; }
+    pg.msg = pgName(nxt) + ' non ha mosse: passa'; nxt = p; ms = mine;
+  }
+  pg.turn = nxt; o.ms = ms; pgDraw(); otAI();
+}
+function otEnd(){
+  const b = pg.ot.b, c0 = b.filter(x => x === 0).length, c1 = b.filter(x => x === 1).length;
+  if(c0 === c1){ pg.over = true; pg.msg = `Pareggio ${c0} – ${c1}`; pgDraw(); return; }
+  pgFinish(c0 > c1 ? 0 : 1); pg.msg = `${c0} – ${c1}. ` + pg.msg; pgDraw();
+}
+function otAI(){
+  if(pg.over || pg.mode === 'pvp' || pg.turn !== 1) return;
+  setTimeout(() => {
+    if(pg.over || pg.turn !== 1 || !document.getElementById('pg')) return;
+    const o = pg.ot, ms = o.ms; let mv;
+    if(pg.mode === 'easy') mv = ms[Math.floor(Math.random()*ms.length)];
+    else { let best = -1e9; ms.forEach(m => { const e = otSearch(otPlace(o.b, m, 1), 0, 2, -1e9, 1e9) + Math.random(); if(e > best){ best = e; mv = m; } }); }
+    otDo(mv);
+  }, 500);
+}
+function otDraw(){
+  const el = document.getElementById('pg'), o = pg.ot; if(!el || !state.match || !o) return;
+  const b = o.b, show = !pg.over && (pg.mode === 'pvp' || pg.turn === 0);
+  let cells = '';
+  for(let i = 0; i < 64; i++) cells += `<button class="oc ${show && o.ms.includes(i) ? 'hl' : ''}" data-action="otCell" data-i="${i}">${b[i] >= 0 ? `<span class="od ${b[i] === 0 ? 'b' : 'w'} ${i === o.last ? 'anim' : ''}"></span>` : ''}</button>`;
+  const c0 = b.filter(x => x === 0).length, c1 = b.filter(x => x === 1).length;
+  el.innerHTML = pgFrame(`<div class="sc-info">⚫ ${esc(pgName(0))} ${c0} · ⚪ ${esc(pgName(1))} ${c1}</div><div class="dm">${cells}</div>`);
+}
+
+/* ===== BATTAGLIA NAVALE (contro il computer) ===== */
+function nvBoard(){
+  const at = Array(100).fill(-1), ships = [];
+  [5,4,3,3,2].forEach((len, k) => {
+    for(;;){
+      const h = Math.random() < .5, r = Math.floor(Math.random()*(h ? 10 : 11-len)), c = Math.floor(Math.random()*(h ? 11-len : 10));
+      const cells = Array.from({length:len}, (_, j) => h ? r*10 + c + j : (r+j)*10 + c);
+      if(cells.some(x => at[x] >= 0)) continue;
+      cells.forEach(x => { at[x] = k; }); ships.push({cells, hits:0}); break;
+    }
+  });
+  return {at, ships, shots:Array(100).fill(0)};
+}
+function nvInit(){ pg.turn = 0; pg.nv = {g:[nvBoard(), nvBoard()], q:[]}; }
+function nvShoot(t, i){
+  const g = pg.nv.g[t]; if(g.shots[i]) return null;
+  const k = g.at[i]; if(k < 0){ g.shots[i] = 1; return 'acqua'; }
+  g.shots[i] = 2; const s = g.ships[k]; s.hits++;
+  if(s.hits < s.cells.length) return 'colpita';
+  return g.ships.every(x => x.hits === x.cells.length) ? 'vittoria' : 'affondata';
+}
+function nvCell(i){
+  const nv = pg.nv; if(pg.over || !nv || pg.turn !== 0) return;
+  const r = nvShoot(1, i); if(!r) return;
+  pg.msg = 'Tu: ' + r;
+  if(r === 'vittoria'){ pgFinish(0); return; }
+  pg.turn = 1; pgDraw(); nvAI();
+}
+function nvAI(){
+  if(pg.over || pg.turn !== 1) return;
+  setTimeout(() => {
+    if(pg.over || pg.turn !== 1 || !document.getElementById('pg')) return;
+    const nv = pg.nv, sh = nv.g[0].shots; let i = -1;
+    while(nv.q.length && i < 0){ const x = nv.q.pop(); if(!sh[x]) i = x; }
+    if(i < 0){
+      const free = []; for(let x = 0; x < 100; x++) if(!sh[x]) free.push(x);
+      const par = free.filter(x => ((x/10|0) + x%10) % 2 === 0), pool = (pg.mode === 'hard' && par.length) ? par : free;
+      i = pool[Math.floor(Math.random()*pool.length)];
+    }
+    const r = nvShoot(0, i); pg.msg = 'Computer: ' + r;
+    if(r === 'colpita'){ const rr = i/10|0, cc = i%10; [[-1,0],[1,0],[0,-1],[0,1]].forEach(([dr, dc]) => { const a = rr+dr, b = cc+dc; if(a >= 0 && a < 10 && b >= 0 && b < 10 && !sh[a*10+b]) nv.q.push(a*10+b); }); }
+    if(r === 'affondata') nv.q = [];
+    if(r === 'vittoria'){ pgFinish(1); return; }
+    pg.turn = 0; pgDraw();
+  }, 600);
+}
+function nvDraw(){
+  const el = document.getElementById('pg'), nv = pg.nv; if(!el || !state.match || !nv) return;
+  const grid = (t, own) => {
+    const g = nv.g[t]; let h = '';
+    for(let i = 0; i < 100; i++){
+      const sh = g.shots[i], k = g.at[i], sunk = k >= 0 && g.ships[k].hits === g.ships[k].cells.length;
+      const cls = sh === 1 ? 'm' : sh === 2 ? (sunk ? 's' : 'h') : (own && k >= 0 ? 'sh' : '');
+      h += `<button class="nv ${cls}" ${own ? 'disabled' : `data-action="nvCell" data-i="${i}"`}>${sh === 2 ? '✕' : sh === 1 ? '·' : ''}</button>`;
+    }
+    return `<div class="nvg">${h}</div>`;
+  };
+  const left = nv.g[1].ships.filter(x => x.hits < x.cells.length).length;
+  el.innerHTML = pgFrame(`<div class="sc-info">Tocca il mare nemico (navi nemiche rimaste: ${left})</div>${grid(1, false)}<div class="sc-info">La tua flotta</div>${grid(0, true)}`);
+}
+
+/* ===== UNO (contro il computer) ===== */
+const UC = ['#e0344a','#2ea44f','#2f6fdc','#d9a900'], UCN = ['rosso','verde','blu','giallo'];
+const unLbl = c => c.v < 10 ? String(c.v) : ['⊘','⇄','+2','★','+4'][c.v-10];
+const unVal = c => c.v < 10 ? c.v : c.v < 13 ? 20 : 50;
+function unInit(){
+  const d = []; for(let c = 0; c < 4; c++){ d.push({c, v:0}); for(let v = 1; v <= 12; v++) d.push({c, v}, {c, v}); }
+  for(let k = 0; k < 4; k++) d.push({c:4, v:13}, {c:4, v:14});
+  skShuffle(d);
+  const hand = [d.splice(0,7), d.splice(0,7)]; let top = d.shift();
+  while(top.v >= 13){ d.push(top); skShuffle(d); top = d.shift(); }
+  pg.un = {deck:d, disc:[top], hand, color:top.c, ask:null};
+  hand.forEach(h => h.sort((a, b) => a.c - b.c || a.v - b.v));
+}
+const unOk = c => { const u = pg.un, top = u.disc[u.disc.length-1]; return c.c === 4 || c.c === u.color || c.v === top.v; };
+function unTake(p, n){
+  const u = pg.un;
+  for(let k = 0; k < n; k++){
+    if(!u.deck.length){ const top = u.disc.pop(); u.deck = skShuffle(u.disc); u.disc = [top]; }
+    if(!u.deck.length) break;
+    u.hand[p].push(u.deck.shift());
+  }
+  u.hand[p].sort((a, b) => a.c - b.c || a.v - b.v);
+}
+function unPlay(p, hi, color){
+  const u = pg.un, card = u.hand[p].splice(hi, 1)[0], q = 1 - p;
+  u.disc.push(card); u.color = card.c === 4 ? color : card.c;
+  let msg = `${pgName(p)} gioca ${unLbl(card)} ${UCN[u.color]}`;
+  if(card.v === 12){ unTake(q, 2); msg += ` · ${pgName(q)} pesca 2`; }
+  if(card.v === 14){ unTake(q, 4); msg += ` · ${pgName(q)} pesca 4`; }
+  pg.msg = msg;
+  if(!u.hand[p].length){ unEnd(p); return; }
+  pg.turn = card.v >= 10 && card.v !== 13 ? p : q;
+  pgDraw(); unAI();
+}
+function unTap(hi){
+  const u = pg.un; if(pg.over || pg.turn !== 0 || u.ask) return;
+  const c = u.hand[0][hi]; if(!c) return;
+  if(!unOk(c)){ toast('Questa carta non è giocabile'); return; }
+  if(c.c === 4){ u.ask = {hi}; pgDraw(); return; }
+  unPlay(0, hi);
+}
+function unColor(col){ const u = pg.un; if(!u.ask) return; const hi = u.ask.hi; u.ask = null; unPlay(0, hi, col); }
+function unDeckBtn(){
+  const u = pg.un; if(pg.over || pg.turn !== 0 || u.ask) return;
+  if(u.hand[0].some(unOk)){ toast('Hai già una carta giocabile'); return; }
+  unTake(0, 1);
+  if(u.hand[0].some(unOk)){ pg.msg = 'Hai pescato: puoi giocare'; pgDraw(); return; }
+  pg.msg = 'Hai pescato e passi'; pg.turn = 1; pgDraw(); unAI();
+}
+function unEnd(w){
+  const u = pg.un, pts = u.hand[1-w].reduce((a, c) => a + unVal(c), 0);
+  pg.over = true; pg.msg = `${pgName(w)} vince la mano: +${pts} punti`;
+  if(w === 0) confetti();
+  addBoth(w === 0 ? pts : 0, w === 1 ? pts : 0); pgDraw();
+  if(state.match && state.match.winner !== null) setTimeout(closePg, 2400);
+}
+function unAI(){
+  if(pg.over || pg.turn !== 1) return;
+  setTimeout(() => {
+    if(pg.over || pg.turn !== 1 || !document.getElementById('pg')) return;
+    const u = pg.un, h = u.hand[1];
+    let ok = h.map((c, i) => i).filter(i => unOk(h[i]));
+    if(!ok.length){
+      unTake(1, 1); ok = h.map((c, i) => i).filter(i => unOk(h[i]));
+      if(!ok.length){ pg.msg = `${pgName(1)} pesca e passa`; pg.turn = 0; pgDraw(); return; }
+    }
+    let hi = ok[Math.floor(Math.random()*ok.length)];
+    if(pg.mode === 'hard'){
+      const plain = ok.filter(i => h[i].c < 4), pool = plain.length ? plain : ok;
+      hi = pool.sort((a, b) => unVal(h[b]) - unVal(h[a]))[0];
+    }
+    const cnt = [0,0,0,0]; h.forEach(c => { if(c.c < 4) cnt[c.c]++; });
+    const col = cnt.indexOf(Math.max(...cnt));
+    unPlay(1, hi, col);
+  }, 800);
+}
+function unDraw(){
+  const el = document.getElementById('pg'), u = pg.un; if(!el || !state.match || !u) return;
+  const top = u.disc[u.disc.length-1], mine = pg.turn === 0 && !pg.over;
+  const card = (c, cls, attr) => `<button class="uc ${cls}" style="background:${c.c < 4 ? UC[c.c] : 'linear-gradient(135deg,#e0344a,#2f6fdc,#2ea44f,#d9a900)'}" ${attr}>${unLbl(c)}</button>`;
+  el.innerHTML = pgFrame(`<div class="sc-info">${esc(pgName(1))}: ${u.hand[1].length} carte · mazzo ${u.deck.length}</div>
+    <div class="sc-t"><button class="uc big" style="background:${UC[u.color]}" disabled>${unLbl(top)}</button>${mine && !u.ask ? '<button class="seg-btn" data-action="unDeck">Pesca</button>' : ''}</div>
+    <div class="sc-info">Colore in gioco: ${UCN[u.color]}</div>
+    ${u.ask ? `<div class="sc-info">Scegli il colore</div><div class="sc-t">${UC.map((c, i) => `<button class="uc" style="background:${c}" data-action="unColor" data-i="${i}">${UCN[i][0].toUpperCase()}</button>`).join('')}</div>` : ''}
+    <div class="sc-h">${u.hand[0].map((c, i) => card(c, mine && unOk(c) ? 'ok' : '', `data-action="unTap" data-i="${i}"`)).join('')}</div>`);
 }
 
 /* ===== PAUSA / FINE ===== */
@@ -2667,6 +2968,8 @@ load();
 render();
 const _lv = /#live=([A-Za-z0-9]{6})/.exec(location.hash);
 if(_lv) joinWatch(_lv[1]);
+const _rm = /#room=([A-Za-z0-9]{6})/.exec(location.hash);
+if(_rm) netJoin(_rm[1]);
 </script>
 </body>
 </html>
