@@ -550,6 +550,19 @@ body{touch-action:manipulation}
 .dt.dbl{background:#fff1c7}
 .dt.ok{outline:2px solid #ffd166}
 .dt-c{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;width:100%;max-width:460px}
+.cd{background:none!important;border:0!important;box-shadow:0 2px 7px rgba(0,0,0,.5);padding:0;width:66px;height:94px}
+.cd svg{width:100%;height:100%;display:block}
+.uc{position:relative;display:flex;align-items:center;justify-content:center}
+.uo{display:flex;align-items:center;justify-content:center;width:72%;height:64%;background:#fff;border-radius:50%;transform:rotate(28deg);text-shadow:none}
+.tbc{display:grid;grid-template-columns:repeat(9,1fr);gap:2px;width:min(92vw,360px);background:#c8352b;padding:4px;border-radius:8px}
+.tbc span{aspect-ratio:1;display:flex;align-items:center;justify-content:center;background:#fff7e0;color:#222;font-size:13px;font-weight:700;border-radius:3px}
+.tbc span.e{background:#a3281f}
+.tbc span.m{background:#2ea44f;color:#fff}
+.tbb{display:grid;grid-template-columns:repeat(15,1fr);gap:2px;width:min(92vw,360px)}
+.tbb span{aspect-ratio:1;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.1);font-size:9px;border-radius:3px}
+.tbb span.d{background:#ffd166;color:#222;font-weight:800}
+.sk-b .seg-btn{background:rgba(255,255,255,.16)!important;color:#fff!important;border:1px solid rgba(255,255,255,.38)!important;padding:12px 16px;border-radius:14px;font-weight:700;box-shadow:none}
+.tbn{width:74px;height:74px;border-radius:50%;background:#fff;color:#c8352b;font-size:36px;font-weight:800;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 12px rgba(0,0,0,.5)}
 </style>
 </head>
 <body>
@@ -1388,6 +1401,7 @@ document.addEventListener('click', e => {
     case 'dtDeck': dtDeckBtn(); break;
     case 'dtPass': dtPass(); break;
     case 'pkAct': pkAct(0, el.dataset.v); break;
+    case 'tbPause': pg.tb.paused = !pg.tb.paused; pgDraw(); break;
     case 'netHost': netHost(); break;
     case 'roomNew': state.onlPick = true; render(); break;
     case 'roomCancel': state.onlPick = false; render(); break;
@@ -1638,7 +1652,7 @@ function finishSimple(m){
 }
 
 /* ===== GIOCHI GIOCABILI: TRIS E FORZA 4 ===== */
-const PLAY = {tris:1, forza4:1, dama:1, scopa:1, scacchi:1, scala40:1, briscola:1, tressette:1, othello:1, uno:1, navale:1, poker:1, domino:1};
+const PLAY = {tris:1, forza4:1, dama:1, scopa:1, scacchi:1, scala40:1, briscola:1, tressette:1, othello:1, uno:1, navale:1, poker:1, domino:1, ramino:1, tombola:1};
 function playSetup(cfg, s){
   if(!PLAY[s.id]) return '';
   return `<div class="fld"><span>Come vuoi usarlo?</span><div class="seg">
@@ -1686,7 +1700,7 @@ function f4Move(b, hard){
 const pgName = p => (p === 1 && pg.mode !== 'pvp' && pg.mode !== 'online') ? 'Computer' : state.match.names[p];
 function openPg(){
   const m = state.match; if(!m || !PLAY[m.sportId]) return;
-  if(['scala40','uno','poker','domino'].includes(m.sportId) && m.names.length !== 2){ toast('Per giocare qui scegli 2 giocatori'); return; }
+  if(['scala40','ramino','uno','poker','domino','tombola'].includes(m.sportId) && m.names.length !== 2){ toast('Per giocare qui scegli 2 giocatori'); return; }
   state.sheet = false; render();
   const old = document.getElementById('pg'); if(old) old.remove();
   const s = getSport(m.sportId), el = document.createElement('div');
@@ -1696,12 +1710,12 @@ function openPg(){
   pg.game = m.sportId; pg.mode = 'easy'; pg.first = 0;
   pgNew();
 }
-function closePg(){ const el = document.getElementById('pg'); if(el) el.remove(); closeNet(); }
+function closePg(){ clearInterval(pg.tmr); const el = document.getElementById('pg'); if(el) el.remove(); closeNet(); }
 function pgNew(){
   pg.over = false; pg.msg = ''; pg.last = -1;
   pg.b = Array(pg.game === 'tris' ? 9 : 42).fill(-1);
   pg.turn = pg.first; pg.first = 1 - pg.first;
-  if(pg.game === 'dama') dmInit(); else if(pg.game === 'scopa') scInit(); else if(pg.game === 'scacchi') chInit(); else if(pg.game === 'scala40') skInit(); else if(pg.game === 'briscola' || pg.game === 'tressette') bsInit(); else if(pg.game === 'othello') otInit(); else if(pg.game === 'uno') unInit(); else if(pg.game === 'navale') nvInit(); else if(pg.game === 'poker') pkInit(); else if(pg.game === 'domino') dtInit();
+  if(pg.game === 'dama') dmInit(); else if(pg.game === 'scopa') scInit(); else if(pg.game === 'scacchi') chInit(); else if(pg.game === 'scala40' || pg.game === 'ramino') skInit(); else if(pg.game === 'tombola') tbInit(); else if(pg.game === 'briscola' || pg.game === 'tressette') bsInit(); else if(pg.game === 'othello') otInit(); else if(pg.game === 'uno') unInit(); else if(pg.game === 'navale') nvInit(); else if(pg.game === 'poker') pkInit(); else if(pg.game === 'domino') dtInit();
   pgDraw(); pgAI();
 }
 function pgPlay(i){
@@ -1724,7 +1738,8 @@ function pgAI(){
   if(pg.game === 'dama') return dmAI();
   if(pg.game === 'scopa') return scAIgo();
   if(pg.game === 'scacchi') return chAI();
-  if(pg.game === 'scala40') return skAI();
+  if(pg.game === 'scala40' || pg.game === 'ramino') return skAI();
+  if(pg.game === 'tombola') return;
   if(pg.game === 'briscola' || pg.game === 'tressette') return bsAI();
   if(pg.game === 'othello') return otAI();
   if(pg.game === 'uno') return unAI();
@@ -1746,7 +1761,8 @@ function pgAI(){
 function pgDraw(){
   if(pg.mode === 'online' && !net.ready) return pgPanel();
   if(pg.game === 'scacchi') return chDraw();
-  if(pg.game === 'scala40') return skDraw();
+  if(pg.game === 'scala40' || pg.game === 'ramino') return skDraw();
+  if(pg.game === 'tombola') return tbDraw();
   if(pg.game === 'othello') return otDraw();
   if(pg.game === 'uno') return unDraw();
   if(pg.game === 'navale') return nvDraw();
@@ -1790,7 +1806,7 @@ function pgFinish(w){
 }
 function pgFrame(inner){
   const m = state.match, s = getSport(m.sportId);
-  const ONLY_CPU = {scopa:1, scala40:1, briscola:1, tressette:1, uno:1, navale:1, poker:1, domino:1};
+  const ONLY_CPU = {scopa:1, scala40:1, briscola:1, tressette:1, uno:1, navale:1, poker:1, domino:1, ramino:1, tombola:1};
   const modes = ONLY_CPU[pg.game] ? [['easy','Facile'],['hard','Difficile']] : [['pvp','2 giocatori'],['easy','Facile'],['hard','Difficile'],['online','🌐 Online']];
   return `<div class="pg-top"><button data-action="pgClose">✕</button><b>${esc(s.name)}</b><span style="min-width:40px;font-size:12px;text-align:right">${netBadge()}</span></div>
     <div class="pg-score">
@@ -1994,7 +2010,7 @@ function scAIgo(){
 }
 function scDraw(){
   const el = document.getElementById('pg'), sc = pg.sc; if(!el || !state.match || !sc) return;
-  const cd = (c, attr) => `<button class="cd s${c.s} ${sc.fresh && sc.fresh.includes(c) ? 'new' : ''}" ${attr}>${VL[c.v]}<small>${SU[c.s]}</small></button>`;
+  const cd = (c, attr) => `<button class="cd ${sc.fresh && sc.fresh.includes(c) ? 'new' : ''}" ${attr}>${cardSVG(c.v, c.s, 'it')}</button>`;
   el.innerHTML = pgFrame(`<div class="sc-info">${esc(pgName(1))}: ${sc.hand[1].length} carte · prese ${sc.took[1].length} · scope ${sc.scope[1]} · mazzo ${sc.deck.length}</div>
     <div class="sc-t">${sc.table.length ? sc.table.map(c => cd(c, 'disabled')).join('') : '<i>Tavolo vuoto</i>'}</div>
     ${sc.pend ? `<div class="sc-info">Cosa vuoi prendere?</div><div class="sc-t">${sc.pend.opts.map((o, j) => `<button class="seg-btn" data-action="scPick" data-i="${j}">${o.map(i => VL[sc.table[i].v] + SU[sc.table[i].s]).join(' + ')}</button>`).join('')}</div>` : ''}
@@ -2282,6 +2298,7 @@ function chDraw(){
 
 /* ===== SCALA 40 (contro il computer, 2 mazzi + 4 jolly, apertura a 40) ===== */
 const RV = ['','A','2','3','4','5','6','7','8','9','10','J','Q','K'];
+const skMin = () => pg.game === 'ramino' ? 0 : 40;
 const skPts = c => c.j ? 25 : c.r === 1 ? 11 : c.r >= 10 ? 10 : c.r;
 const skPos = r => r === 1 ? 1 : r === 14 ? 11 : r >= 10 ? 10 : r;
 function skClassify(cs){
@@ -2376,7 +2393,7 @@ function skCala(){
   const cards = sk.hands[0].filter(c => sk.sel.includes(c.id));
   const b = cards.length >= 3 ? skBest(cards) : null;
   if(!b){ alert('Le carte selezionate non formano combinazioni valide (tris di semi diversi o scale dello stesso seme, con al massimo un jolly).'); return; }
-  if(!sk.opened[0] && b.total < 40){ alert('Per aprire servono almeno 40 punti: con queste carte ne hai ' + b.total + '.'); return; }
+  if(!sk.opened[0] && b.total < skMin()){ alert('Per aprire servono almeno ' + skMin() + ' punti: con queste carte ne hai ' + b.total + '.'); return; }
   b.melds.forEach(m => sk.melds.push(Object.assign(m, {owner:0})));
   sk.hands[0] = sk.hands[0].filter(c => !sk.sel.includes(c.id)); sk.sel = []; sk.opened[0] = true;
   pg.msg = 'Hai calato ' + b.melds.length + ' combinazion' + (b.melds.length === 1 ? 'e' : 'i') + ' (' + b.total + ' punti)';
@@ -2419,7 +2436,7 @@ function skAI(){
     if(hard && top && skPlan(h.concat(top)).total > skPlan(h).total){ sk.disc.pop(); h.push(top); log.push('prende ' + skName(top)); }
     else { if(!skTake(1)){ skStall(); return; } log.push('pesca'); }
     const plan = skPlan(h);
-    if(plan.list.length && (sk.opened[1] || plan.total >= 40)){
+    if(plan.list.length && (sk.opened[1] || plan.total >= skMin())){
       plan.list.forEach(m => { sk.melds.push(Object.assign(m, {owner:1})); m.cards.forEach(c => { const k = h.indexOf(c); if(k >= 0) h.splice(k, 1); }); });
       sk.opened[1] = true; log.push('cala ' + plan.list.length + ' (' + plan.total + ' pt)');
     }
@@ -2453,14 +2470,14 @@ function skAI(){
 }
 function skDraw(){
   const el = document.getElementById('pg'), sk = pg.sk; if(!el || !state.match || !sk) return;
-  const cd = (c, cls, attr) => `<button class="cd ${cls} s${c.j ? 4 : c.s}" ${attr || ''}>${c.j ? '🃏' : RV[c.r] + '<small>' + SU[c.s] + '</small>'}</button>`;
+  const cd = (c, cls, attr) => `<button class="cd ${cls}" ${attr || ''}>${cardSVG(c.r, c.s, 'fr', c.j)}</button>`;
   const top = sk.disc[sk.disc.length-1], mine = pg.turn === 0 && !pg.over;
   const sel = sk.hands[0].filter(c => sk.sel.includes(c.id));
   el.innerHTML = pgFrame(`<div class="sc-info">${esc(pgName(1))}: ${sk.hands[1].length} carte${sk.opened[1] ? ' · aperto' : ''} · mazzo ${sk.deck.length}</div>
     <div class="sk-b">${top ? cd(top, 'sm', 'disabled') : ''}
       ${mine && sk.phase === 'draw' ? '<button class="seg-btn" data-action="skDeck">Pesca dal mazzo</button><button class="seg-btn" data-action="skDisc">Prendi lo scarto</button>' : ''}</div>
     <div class="sk-ms">${sk.melds.length ? sk.melds.map((m, i) => `<div class="sk-m" data-action="skMeld" data-i="${i}">${m.cards.map(c => cd(c, 'xs', 'disabled')).join('')}</div>`).join('') : '<i class="sc-info">Nessuna combinazione calata</i>'}</div>
-    <div class="sc-info">Le tue carte${sk.opened[0] ? ' · aperto' : ' · servono 40 punti per aprire'}</div>
+    <div class="sc-info">Le tue carte${sk.opened[0] ? ' · aperto' : (skMin() ? ' · servono ' + skMin() + ' punti per aprire' : '')}</div>
     <div class="sc-h">${sk.hands[0].map(c => cd(c, 'sm' + (sk.sel.includes(c.id) ? ' sel' : ''), `data-action="skSel" data-i="${c.id}"`)).join('')}</div>
     ${mine && sk.phase === 'play' ? `<div class="sk-b"><button class="seg-btn" data-action="skCala">Cala (${sel.length})</button><button class="seg-btn" data-action="skDump">Scarta</button></div><div class="sc-info">Per attaccare: seleziona 1 carta e tocca una combinazione</div>` : ''}`);
 }
@@ -2533,7 +2550,7 @@ function bsAI(){
 }
 function bsDraw(){
   const el = document.getElementById('pg'), bs = pg.bs; if(!el || !state.match || !bs) return;
-  const cd = (c, attr, cls) => `<button class="cd s${c.s} ${cls || ''}" ${attr}>${VL[c.v]}<small>${SU[c.s]}</small></button>`;
+  const cd = (c, attr, cls) => `<button class="cd ${cls || ''}" ${attr}>${cardSVG(c.v, c.s, 'it')}</button>`;
   const pts = bs.took.map(t => t.reduce((x, c) => x + bsPts(c), 0));
   el.innerHTML = pgFrame(`<div class="sc-info">${esc(pgName(1))}: ${bs.hand[1].length} carte · punti presi ${pts[1]} · mazzo ${bs.deck.length}</div>
     ${bs.trump ? `<div class="sc-t">${bs.deck.length ? cd(bs.trump, 'disabled', 'sm') : ''}<span class="sc-info">Briscola ${SU[bs.trump.s]}</span></div>` : '<div class="sc-info">Senza briscola · a mazzo finito devi rispondere al seme</div>'}
@@ -2756,7 +2773,7 @@ function unAI(){
 function unDraw(){
   const el = document.getElementById('pg'), u = pg.un; if(!el || !state.match || !u) return;
   const top = u.disc[u.disc.length-1], mine = pg.turn === 0 && !pg.over;
-  const card = (c, cls, attr) => `<button class="uc ${cls}" style="background:${c.c < 4 ? UC[c.c] : 'linear-gradient(135deg,#e0344a,#2f6fdc,#2ea44f,#d9a900)'}" ${attr}>${unLbl(c)}</button>`;
+  const card = (c, cls, attr) => `<button class="uc ${cls}" style="background:${c.c < 4 ? UC[c.c] : '#1b1b1b'}" ${attr}><span class="uo" style="color:${c.c < 4 ? UC[c.c] : '#1b1b1b'}">${unLbl(c)}</span></button>`;
   el.innerHTML = pgFrame(`<div class="sc-info">${esc(pgName(1))}: ${u.hand[1].length} carte · mazzo ${u.deck.length}</div>
     <div class="sc-t"><button class="uc big" style="background:${UC[u.color]}" disabled>${unLbl(top)}</button>${mine && !u.ask ? '<button class="seg-btn" data-action="unDeck">Pesca</button>' : ''}</div>
     <div class="sc-info">Colore in gioco: ${UCN[u.color]}</div>
@@ -2941,7 +2958,7 @@ function pkAI(){
 }
 function pkDraw(){
   const el = document.getElementById('pg'), pk = pg.pk; if(!el || !state.match || !pk) return;
-  const cd = c => `<button class="cd sm s${c.s}" disabled>${PKR[c.r]}<small>${SU[c.s]}</small></button>`, back = '<button class="cd sm" disabled>🂠</button>';
+  const cd = c => `<button class="cd sm" disabled>${cardSVG(c.r === 14 ? 1 : c.r, c.s, 'fr')}</button>`, back = `<button class="cd sm" disabled>${cardBack()}</button>`;
   const mine = pg.turn === 0 && !pk.over && !pg.over, to = pkTo(0), st = pkStack(0);
   const slots = Array.from({length:5}, (_, i) => pk.board[i] ? cd(pk.board[i]) : '<button class="cd sm" style="opacity:.25" disabled></button>').join('');
   el.innerHTML = pgFrame(`<div class="sc-info">${esc(pgName(1))}: fiches ${pkStack(1)} · puntata ${pk.bet[1]}${pk.dealer === 1 ? ' · D' : ''}</div>
@@ -2954,6 +2971,100 @@ function pkDraw(){
       <button class="seg-btn" data-action="pkAct" data-v="c">${to ? 'Segui ' + Math.min(to, st) : 'Check'}</button>
       ${st > to ? '<button class="seg-btn" data-action="pkAct" data-v="r">Rilancia</button>' : ''}
       <button class="seg-btn" data-action="pkAct" data-v="a">All-in ${st}</button></div>` : ''}`);
+}
+
+/* ===== TOMBOLA (tu contro il computer, 2 cartelle ciascuno) ===== */
+function tbCard(){
+  for(let t = 0; t < 3000; t++){
+    const rows = [0,1,2].map(() => skShuffle([0,1,2,3,4,5,6,7,8]).slice(0, 5)), cnt = Array(9).fill(0);
+    rows.forEach(r => r.forEach(c => { cnt[c]++; }));
+    if(cnt.some(x => x < 1 || x > 3)) continue;
+    const g = [[], [], []];
+    for(let c = 0; c < 9; c++){
+      const lo = c === 0 ? 1 : c*10, hi = c === 8 ? 90 : c*10 + 9;
+      const pool = skShuffle(Array.from({length:hi - lo + 1}, (_, i) => lo + i)).slice(0, cnt[c]).sort((a, b) => a - b);
+      let k = 0; for(let r = 0; r < 3; r++) if(rows[r].includes(c)) g[r][c] = pool[k++];
+    }
+    return g;
+  }
+}
+const tbRows = p => pg.tb.cards[p].flatMap(card => card.map(r => r.filter(x => x !== undefined)));
+function tbInit(){
+  clearInterval(pg.tmr);
+  pg.turn = 0; pg.msg = 'Estrazione in corso…';
+  pg.tb = {bag:skShuffle(Array.from({length:90}, (_, i) => i + 1)), drawn:[], cards:[[tbCard(), tbCard()], [tbCard(), tbCard()]], won:{2:null, 3:null, 4:null, 5:null, 15:null}, paused:false};
+  pg.tmr = setInterval(tbTick, 1300);
+}
+function tbTick(){
+  const tb = pg.tb; if(!tb) return;
+  if(pg.over || !document.getElementById('pg')){ if(pg.over) clearInterval(pg.tmr); return; }
+  if(tb.paused || !tb.bag.length) return;
+  const n = tb.bag.shift(); tb.drawn.push(n);
+  const set = new Set(tb.drawn), got = [0, 0], names = ['', 'ambo', 'ambo', 'ambo', 'terno', 'quaterna', 'cinquina'], ev = [];
+  [2,3,4,5].forEach(L => {
+    if(tb.won[L] !== null) return;
+    const who = [0,1].filter(p => tbRows(p).some(r => r.filter(x => set.has(x)).length >= L));
+    if(who.length){ tb.won[L] = who; who.forEach(p => { got[p] += L; }); ev.push(`${who.map(pgName).join(' e ')}: ${['', '', 'ambo', 'terno', 'quaterna', 'cinquina'][L]}! +${L}`); }
+  });
+  const tom = [0,1].filter(p => tb.cards[p].some(card => card.flat().filter(x => x !== undefined).every(x => set.has(x))));
+  if(tom.length){ tb.won[15] = tom; tom.forEach(p => { got[p] += 15; }); ev.push(`${tom.map(pgName).join(' e ')}: TOMBOLA! +15`); pg.over = true; clearInterval(pg.tmr); if(tom.includes(0)) confetti(); }
+  pg.msg = ev.length ? '🎉 ' + ev.join(' · ') : `Estratto il ${n}`;
+  if(got[0] || got[1]){ addBoth(got[0], got[1]); if(state.match && state.match.winner !== null){ pg.over = true; clearInterval(pg.tmr); setTimeout(closePg, 2600); } }
+  pgDraw();
+}
+function tbDraw(){
+  const el = document.getElementById('pg'), tb = pg.tb; if(!el || !state.match || !tb) return;
+  const set = new Set(tb.drawn), last = tb.drawn[tb.drawn.length - 1];
+  const card = c => `<div class="tbc">${c.map(r => Array.from({length:9}, (_, i) => r[i] === undefined ? '<span class="e"></span>' : `<span class="${set.has(r[i]) ? 'm' : ''}">${r[i]}</span>`).join('')).join('')}</div>`;
+  const best = Math.max(...tbRows(1).map(r => r.filter(x => set.has(x)).length));
+  el.innerHTML = pgFrame(`<div class="sc-t"><div class="tbn">${last || '–'}</div></div>
+    <div class="sc-info">Estratti ${tb.drawn.length}/90 · ultimi: ${tb.drawn.slice(-6, -1).reverse().join(', ') || '–'} · ${esc(pgName(1))}: miglior riga ${best}/5</div>
+    ${tb.cards[0].map(card).join('')}
+    <div class="tbb">${Array.from({length:90}, (_, i) => `<span class="${set.has(i+1) ? 'd' : ''}">${i+1}</span>`).join('')}</div>
+    ${pg.over ? '' : `<div class="sk-b"><button class="seg-btn" data-action="tbPause">${tb.paused ? '▶ Riprendi' : '⏸ Pausa'}</button></div>`}`);
+}
+
+/* ===== CARTE REALISTICHE ===== */
+const IT_COL = ['#a87400','#d62839','#1f4fa8','#2f6b1a'];
+const PIPS = {1:[[50,70]],2:[[50,34],[50,106]],3:[[50,34],[50,70],[50,106]],4:[[32,34],[68,34],[32,106],[68,106]],5:[[32,34],[68,34],[50,70],[32,106],[68,106]],
+ 6:[[32,34],[68,34],[32,70],[68,70],[32,106],[68,106]],7:[[32,34],[68,34],[50,52],[32,70],[68,70],[32,106],[68,106]],
+ 8:[[32,34],[68,34],[50,52],[32,70],[68,70],[50,88],[32,106],[68,106]],9:[[32,30],[68,30],[32,57],[68,57],[50,70],[32,83],[68,83],[32,110],[68,110]],
+ 10:[[32,30],[68,30],[50,43],[32,57],[68,57],[32,83],[68,83],[50,97],[32,110],[68,110]]};
+const FR_SH = [
+ '<path d="M0 -14 L10 0 L0 14 L-10 0Z"/>',
+ '<path d="M0 13 C-14 3 -14 -10 -6 -11 C-2 -12 0 -9 0 -7 C0 -9 2 -12 6 -11 C14 -10 14 3 0 13Z"/>',
+ '<path d="M0 -14 C12 -3 14 4 8 8 C5 10 2 9 1 7 C1 11 3 13 5 14 H-5 C-3 13 -1 11 -1 7 C-2 9 -5 10 -8 8 C-14 4 -12 -3 0 -14Z"/>',
+ '<circle cx="0" cy="-7" r="6"/><circle cx="-7" cy="4" r="6"/><circle cx="7" cy="4" r="6"/><path d="M0 2 L-3.5 14 H3.5Z"/>'];
+const IT_SH = [
+ '<circle r="12" fill="#f4c20d" stroke="#a87400" stroke-width="1.5"/><circle r="7.5" fill="none" stroke="#a87400" stroke-width="1.2"/><circle r="2.2" fill="#a87400"/>',
+ '<path d="M-9 -12 H9 C9 -2 5 3 1.5 4 V10 H6 V13 H-6 V10 H-1.5 V4 C-5 3 -9 -2 -9 -12Z" fill="#d62839" stroke="#8c1320" stroke-width="1"/>',
+ '<path d="M0 -15 L3.5 -4 V9 H-3.5 V-4Z" fill="#8ab6ff" stroke="#1f4fa8" stroke-width="1.2"/><rect x="-9" y="9" width="18" height="3.2" rx="1.5" fill="#1f4fa8"/><rect x="-1.8" y="12" width="3.6" height="5" fill="#7a4b2a"/>',
+ '<rect x="-3.6" y="-15" width="7.2" height="30" rx="3.6" fill="#5aa832" stroke="#2f6b1a" stroke-width="1.2"/><circle cx="0" cy="-6" r="2" fill="#2f6b1a"/><circle cx="0" cy="5" r="2" fill="#2f6b1a"/>'];
+const CROWN = '<path d="M-10 4 L-12 -6 L-5 -1 L0 -9 L5 -1 L12 -6 L10 4Z" fill="#f4c20d" stroke="#a87400" stroke-width="1"/>';
+function cardSVG(rank, s, kind, joker){
+  const T = (x, y, sc, rot, body) => `<g transform="translate(${x} ${y})${rot ? ' rotate(' + rot + ')' : ''} scale(${sc})">${body}</g>`;
+  let o = '<svg viewBox="0 0 100 140" xmlns="http://www.w3.org/2000/svg"><rect x="1" y="1" width="98" height="138" rx="9" fill="#fffdf7" stroke="#cdbfa3" stroke-width="1.5"/>';
+  if(joker) return o + '<text x="50" y="76" text-anchor="middle" font-size="15" font-weight="800" fill="#7b2cbf" font-family="Georgia,serif" transform="rotate(-90 50 70)">JOKER</text><text x="12" y="26" font-size="20" fill="#e0344a">★</text><text x="88" y="124" font-size="20" fill="#2f6fdc" text-anchor="end">★</text></svg>';
+  const fr = kind === 'fr', col = fr ? (s < 2 ? '#c1121f' : '#151515') : IT_COL[s];
+  const sym = (x, y, sc, rot) => T(x, y, sc, rot, fr ? `<g fill="${col}">${FR_SH[s]}</g>` : IT_SH[s]);
+  const n = fr && rank === 14 ? 1 : rank;
+  const lab = fr ? ({1:'A', 11:'J', 12:'Q', 13:'K'}[n] || String(n)) : String(n);
+  const corner = `<text x="12" y="24" font-size="${lab.length > 1 ? 17 : 20}" font-weight="800" fill="${col}" font-family="Georgia,serif" text-anchor="middle">${lab}</text>${sym(12, 38, .5, 0)}`;
+  o += corner + `<g transform="rotate(180 50 70)">${corner}</g>`;
+  const court = fr ? (n >= 11 && n <= 13) : n >= 8;
+  if(court){
+    const L = fr ? lab : ({8:'F', 9:'C', 10:'R'}[n]), crown = (fr && n >= 12) || (!fr && n === 10);
+    o += `<rect x="25" y="30" width="50" height="80" rx="5" fill="#fdf1d6" stroke="${col}" stroke-width="2"/><rect x="29" y="34" width="42" height="72" rx="3" fill="none" stroke="${col}" stroke-width=".8"/>`;
+    o += sym(50, 47, .62, 0) + sym(50, 103, .62, 180);
+    if(crown) o += T(50, 63, .8, 0, CROWN);
+    o += `<text x="50" y="${crown ? 88 : 80}" text-anchor="middle" font-size="34" font-weight="800" fill="${col}" font-family="Georgia,serif">${L}</text>`;
+  } else if(n === 1) o += sym(50, 70, fr ? 2.4 : 2.2, 0);
+  else PIPS[n].forEach(([x, y]) => { o += sym(x, y, (fr ? 1 : .9) * (n >= 8 ? .72 : n >= 5 ? .88 : 1), fr && y > 72 ? 180 : 0); });
+  return o + '</svg>';
+}
+function cardBack(){
+  let l = ''; for(let k = -140; k <= 140; k += 14) l += `M${k} 0 L${k+140} 140 M${k} 140 L${k+140} 0 `;
+  return `<svg viewBox="0 0 100 140" xmlns="http://www.w3.org/2000/svg"><defs><clipPath id="cb"><rect x="7" y="7" width="86" height="126" rx="6"/></clipPath></defs><rect x="1" y="1" width="98" height="138" rx="9" fill="#fffdf7" stroke="#cdbfa3" stroke-width="1.5"/><rect x="7" y="7" width="86" height="126" rx="6" fill="#1d3f8a"/><path d="${l}" stroke="#fff" stroke-opacity=".3" stroke-width="1.2" clip-path="url(#cb)"/><rect x="13" y="13" width="74" height="114" rx="4" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="1.2"/></svg>`;
 }
 
 /* ===== PAUSA / FINE ===== */
