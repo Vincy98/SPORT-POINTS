@@ -782,6 +782,7 @@ draft  : null,
 log    : [],
 cat    : 'tutti',
 q      : '',
+onlPick: false,
 onlSeats: null
 };
 let prevScreen = null;
@@ -1853,7 +1854,7 @@ const prev = pgSnap(); pgDraw0(); pgFlip(prev);
 if(N2.on && N2.role === 'host' && N2.started) N2.queueView();
 }
 function pgDraw0(){
-if(ONLINE2[pg.game] && pg.mode === 'online' && !N2.started) return N2.panel();
+if(ONLINE2[pg.game] && (N2.prep || (N2.on && (!N2.started || (N2.role === 'guest' && !N2.gotView))))) return N2.panel();
 if(pg.mode === 'online' && !net.ready && !ONLINE2[pg.game] && !N2.on) return pgPanel();
 if(pg.game === 'scacchi') return chDraw();
 if(pg.game === 'scala40' || pg.game === 'ramino') return skDraw();
@@ -2211,7 +2212,8 @@ openPg(); pgSetMode('online'); netHost();
 }
 function roomMake2Go(id, n){
 const s = getSport(id); state.onlPick = false; state.onlSeats = null;
-state.setup = {sportId:id, goal:(s.goals||[])[0] || 0, players:n, n0:'', n1:'', play:'play', setsToWin:2, target:11};
+const goal = id === 'uno' ? 500 : id === 'briscola' ? 11 : (s.goals||[])[0] || 0;
+state.setup = {sportId:id, goal, players:n, n0:'', n1:'', play:'play', setsToWin:2, target:11};
 state.match = createMatch(s, state.setup); state.match.names[0] = savedName() || 'Giocatore 1';
 state.screen = 'match'; state.sheet = false; save(); render();
 N2.on = true; N2.role = 'host'; N2.started = false; N2.game = id; N2.seats = n;
@@ -2228,6 +2230,7 @@ pgDraw();
 function netJoin(raw){
 const code = (raw || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
 if(code.length !== 6){ alert('Il codice ha 6 caratteri.'); return; }
+if(N2.on || N2.prep) N2.close();
 closeNet(); net.code = code; net.role = 'guest';
 netSub(d => { if(d.t === 'hello' && !net.ready){ N2.discCancel(); startGuest(d); } else netOn(d); });
 N2.discover(code);
@@ -2270,16 +2273,18 @@ L'host esegue il motore di gioco e trasmette a ogni posto una
 const N2 = {on:false, role:'', code:'', uid:'', seat:0, seats:2, names:[], cpu:[], uids:{}, started:false,
 es:null, esS:null, discEs:null, seq:0, seen:{}, conn:true, ended:false, hostLeft:false, hostUid:'',
 prep:false, prepN:0, game:'', joinAt:0, lastViewAt:0, prevTurn:-1, prevSc:0, prevTurnH:-1, prevScH:0,
-pending:false, ptmo:null, qt:null, lastHash:'', sel:[], rosterNames:[], rosterUids:[]};
+pending:false, ptmo:null, qt:null, lastHash:'', sel:[], rosterNames:[], rosterUids:[],
+gotView:false, seatKnown:false, joinTries:0, joinTimer:null};
 const n2uid = () => Array.from({length:8}, () => CODE_CH[Math.floor(Math.random()*CODE_CH.length)]).join('');
 N2.reset = function(){
 try{ N2.es && N2.es.close(); }catch(e){}
 try{ N2.esS && N2.esS.close(); }catch(e){}
 N2.discCancel();
+clearInterval(N2.joinTimer); clearTimeout(N2.qt); clearTimeout(N2.ptmo);
 Object.assign(N2, {on:false, role:'', code:'', uid:'', seat:0, seats:2, names:[], cpu:[], uids:{}, started:false,
 es:null, esS:null, seq:0, seen:{}, conn:true, ended:false, hostLeft:false, hostUid:'', prep:false,
-joinAt:0, lastViewAt:0, prevTurn:-1, prevSc:0, prevTurnH:-1, prevScH:0, pending:false, lastHash:'', sel:[], rosterNames:[], rosterUids:[]});
-clearTimeout(N2.qt); clearTimeout(N2.ptmo);
+joinAt:0, lastViewAt:0, prevTurn:-1, prevSc:0, prevTurnH:-1, prevScH:0, pending:false, lastHash:'', sel:[],
+rosterNames:[], rosterUids:[], gotView:false, seatKnown:false, joinTries:0, joinTimer:null});
 };
 N2.close = function(){ if(!N2.on && !N2.prep){ N2.reset(); return; } if(N2.on && N2.code) N2.pub({t:'bye2'}); N2.reset(); };
 N2.pub = function(o){
@@ -2301,8 +2306,8 @@ let ev, d; try{ ev = JSON.parse(e.data); }catch(_){ return; }
 if(ev.event !== 'message') return;
 try{ d = JSON.parse(ev.message); }catch(_){ return; }
 if(d && d.t === 'hi2' && !N2.on){
-N2.discEs = null; N2.es = es;
-N2.guestJoin(d, code);
+N2.discEs = null;
+N2.guestJoin(d, code, es);
 }
 };
 };
@@ -2335,6 +2340,11 @@ toast('🌐 Stanza creata: condividi il codice!');
 };
 N2.hostOn = function(d){
 if(d.t === 'join2'){
+if(N2.uids[d.u] !== undefined){
+N2.pub({t:'roster2', roster:N2.roster(), seats:N2.seats, started:N2.started});
+if(N2.started) N2.queueView(true);
+return;
+}
 if(N2.started){ N2.pub({t:'full2', to:d.u}); return; }
 let seat = -1;
 const taken = Object.values(N2.uids);
@@ -2388,7 +2398,7 @@ N2.started = true; N2.ended = false; N2.prep = false;
 N2.pub({t:'start2', game:N2.game, seats:N2.seats, names:N2.names, cpu:N2.cpu, roster:N2.roster()});
 save(); render(); pgNew(); SFX.join();
 };
-N2.guestJoin = function(hi, code){
+N2.guestJoin = function(hi, code, es){
 try{ net.es && net.es.close(); }catch(e){}
 net.es = null; net.code = ''; net.ready = false;
 N2.reset();
@@ -2401,7 +2411,7 @@ state.match = createMatch(s, state.setup);
 state.match.names = N2.rosterNames.map(x => x || '…');
 state.screen = 'match'; state.sheet = false; save(); render();
 openPg(); pg.mode = 'online'; pg.me = 0;
-const es = N2.es;
+N2.es = es;
 es.onopen = () => { N2.conn = true; pgDraw(); };
 es.onerror = () => { N2.conn = false; pgDraw(); };
 es.onmessage = e => {
@@ -2423,6 +2433,15 @@ if(d.one !== undefined){ if(d.one === N2.seat) n2apply(d.sh, d.v); }
 else if(d.p && d.p[N2.seat]) n2apply(d.sh, d.p[N2.seat]);
 };
 N2.pub({t:'join2', name:myName()});
+N2.joinTimer = setInterval(() => {
+if(!N2.on || N2.role !== 'guest' || N2.seatKnown || N2.started){ clearInterval(N2.joinTimer); N2.joinTimer = null; return; }
+if(++N2.joinTries > 8){
+clearInterval(N2.joinTimer); N2.joinTimer = null;
+toast('La stanza non risponde. Riprova.');
+N2.close(); closePg(); state.screen = 'home'; render(); return;
+}
+N2.pub({t:'join2', name:myName()});
+}, 2500);
 pgDraw();
 toast('🌐 Entrato nella stanza ' + code);
 SFX.join();
@@ -2432,7 +2451,7 @@ if(d.t === 'roster2'){
 N2.rosterNames = d.roster.map(r => r.name);
 N2.rosterUids = d.roster.map(r => r.u);
 const ix = d.roster.findIndex(r => r.u === N2.uid);
-if(ix >= 0) N2.seat = ix;
+if(ix >= 0){ N2.seat = ix; N2.seatKnown = true; clearInterval(N2.joinTimer); N2.joinTimer = null; }
 if(!N2.started){ state.match.names = N2.rosterNames.map(x => x || '…'); render(); pgDraw(); }
 }
 else if(d.t === 'full2' && d.to === N2.uid){
@@ -2444,6 +2463,8 @@ N2.started = true; N2.names = d.names; N2.cpu = d.cpu;
 N2.rosterNames = d.names; N2.rosterUids = d.roster.map(r => r.u);
 const ix = d.roster.findIndex(r => r.u === N2.uid);
 if(ix >= 0) N2.seat = ix;
+N2.seatKnown = true; N2.gotView = false;
+clearInterval(N2.joinTimer); N2.joinTimer = null;
 state.match.names = d.names.slice();
 N2.lastViewAt = Date.now();
 N2.pub({t:'sync2'});
@@ -2511,7 +2532,7 @@ ${N2.started ? '' : `<button class="cta" style="max-width:460px" data-action="n2
 } else {
 body = `<div class="sc-info">Stanza ${N2.code} · ${esc(s.name)}</div>
 <div class="n2r">${(N2.rosterNames || []).map((nm, i) => `<span class="${i===N2.seat?'me':nm?'':'wait'}">${esc(nm || 'Libero')}</span>`).join('')}</div>
-<div class="n2hint"><span class="n2dot"></span>${N2.started ? 'Sincronizzo la partita…' : 'In attesa che l’host avvii la partita…'}</div>
+<div class="n2hint"><span class="n2dot"></span>${N2.started ? 'Sincronizzo la partita…' : N2.seatKnown ? 'In attesa che l’host avvii la partita…' : 'Entro nella stanza…'}</div>
 <button class="seg-btn" data-action="pgClose">✕ Esci dalla stanza</button>`;
 }
 el.innerHTML = `<div class="pg-top"><button data-action="pgClose">✕</button><b>${esc(s.name)} · Online</b><span style="min-width:40px;font-size:12px;text-align:right">${N2.badge()}<button class="pg-snd" data-action="snd">${SND.on?'🔊':'🔇'}</button></span></div>${body}`;
@@ -2610,9 +2631,9 @@ yard:D(sh.y), passes:sh.ps, pend:p.pend !== null && p.pend !== undefined ? {hi:p
 uno(sh, p, R, n){ pg.un = {hand:Array.from({length:n}, (_, j) => j === 0 ? p.h.map(C_un) : D(sh.oc[R(j)])),
 deck:D(sh.dk), disc:[C_un(sh.top)], color:sh.col, dir:sh.dir,
 ask:p.ask !== null && p.ask !== undefined ? {hi:p.ask, p:0} : null}; },
-cuori(sh, p, R, n){ pg.hs = {hand:Array.from({length:n}, (_, j) => j === 0 ? p.h.map(C_fr) : D(p.oc[R(j)])),
+cuori(sh, p, R, n, me){ pg.hs = {hand:Array.from({length:n}, (_, j) => j === 0 ? p.h.map(C_fr) : D(p.oc[R(j)])),
 table:Array.from({length:n}, (_, j) => sh.tb[R(j)] ? C_fr(sh.tb[R(j)]) : null),
-lead:(sh.ld - me0(n)) % n, took:Array.from({length:n}, (_, j) => sh.tk[R(j)].map(C_fr)),
+lead:(sh.ld - me + n) % n, took:Array.from({length:n}, (_, j) => sh.tk[R(j)].map(C_fr)),
 broken:sh.br, trick:sh.tr, lock:sh.lock}; },
 tombola(sh, p, R, n){ pg.tb = {drawn:sh.dr, cards:Array.from({length:n}, (_, j) => j === 0 ? p.cards.map(card => card.map(r => r.map(x => x === 0 ? undefined : x))) : null),
 won:sh.won, best:Array.from({length:n}, (_, j) => sh.best[R(j)]), paused:sh.paused, bag:D(90 - sh.dr.length)}; },
@@ -2622,7 +2643,6 @@ arrabbiare(sh, p, R, n, me){ pg.ld = {pegs:Array.from({length:n}, (_, j) => sh.p
 seat:Array.from({length:n}, (_, j) => sh.seat[R(j)]), die:sh.die, phase:sh.ph,
 moves:sh.turn === me ? p.mv : [], tries:0, roll:false}; }
 };
-function me0(n){ return (0 - N2.seat + n) % n === 0 ? N2.seat : N2.seat; }
 function n2apply(sh, priv){
 const g = pg.game, n = sh.n.length, me = N2.seat;
 const R = j => (me + j) % n;
@@ -2633,9 +2653,8 @@ m.winner = sh.win === null || sh.win === undefined ? null : (sh.win - me + n) % 
 const prevTurn = N2.prevTurn, prevSc = N2.prevSc;
 pg.turn = (sh.turn - me + n) % n; pg.over = sh.over; pg.msg = sh.msg || '';
 pg.me = 0; pg.mode = 'online';
-if(g === 'cuori'){ pg.hs = null; }
 N2_SHADOW[g](sh, priv, R, n, me);
-if(g === 'cuori') pg.hs.lead = (sh.ld - me + n) % n;
+N2.gotView = true;
 N2.lastViewAt = Date.now(); N2.pending = false; clearTimeout(N2.ptmo);
 if(sh.turn === me && prevTurn !== me && !sh.over) SFX.turn();
 if(m.score[0] > prevSc) SFX.coin();
@@ -2676,6 +2695,7 @@ else if(g === 'yahtzee'){
 if(a === 'ykRoll') ykRoll(seat); else if(a === 'ykHold') ykHold(d.i, seat); else if(a === 'ykPick') ykPick(d.v, seat);
 }
 else if(g === 'arrabbiare'){ if(a === 'ldRoll') ldRoll(seat); else if(a === 'ldPeg') ldPegTap(d.i, seat); }
+if(N2.on && N2.role === 'host' && N2.started) N2.queueView(true);
 }
 const N2_SEND = {
 scopa:{scTap:1, scPick:1}, briscola:{bsTap:1}, tressette:{bsTap:1},
@@ -3167,7 +3187,7 @@ if(pg.mode === 'online'){ if(pg.turn !== pg.me) return; } else if(pg.mode !== 'p
 if(o.ms.includes(i)) otDo(i);
 }
 function otDo(i){
-if(pg.mode === 'online' && !pg.rx) netPub({t:'mv', i});
+if(pg.mode === 'online' && !N2.on && !pg.rx) netPub({t:'mv', i});
 const o = pg.ot, p = pg.turn;
 o.b = otPlace(o.b, i, p); o.last = i; pg.msg = '';
 let nxt = 1 - p, ms = otMoves(o.b, nxt);
