@@ -657,6 +657,7 @@ const VDEF={
 app:[{k:'turnPop',t:'b',def:true,l:'Avviso “È il tuo turno”',d:'Pop-up a schermo quando tocca a te'},{k:'vibra',t:'b',def:true,l:'Vibrazione'},{k:'cardSize',t:'o',o:[85,100,115,130],def:100,l:'Dimensione carte (%)'},{k:'speed',t:'o',o:[.6,1,1.5],def:1,l:'Velocità animazioni'},{k:'hints',t:'b',def:true,l:'Suggerimenti (💡 Aiuto)'},{k:'turnTimer',t:'o',o:[0,30,60],def:0,l:'Timer turno online (s)'},{k:'lefty',t:'b',def:false,l:'Modalità mancini'},{k:'theme',t:'o',o:['notte','aurora','neon','carta'],def:'notte',l:'Tema'},{k:'accent',t:'o',o:['#5fe0a0','#5ab0ff','#ff6b9d','#ffd166','#b39dff','#ff9d5c'],def:'#5fe0a0',l:'Colore accento'}],
 uno:[{k:'stack',t:'b',def:false,l:'Accumulo +2 / +4',d:'Rispondi a una penalità con un’altra carta uguale'},{k:'seven0',t:'b',def:false,l:'Regola 7 e 0',d:'Il 7 scambia la mano, lo 0 fa ruotare tutte le mani'},{k:'jump',t:'b',def:false,l:'Salta il turno (jump-in)',d:'Carta identica all’ultima giocata: puoi giocarla fuori turno'},{k:'unoCall',t:'b',def:true,l:'Chiamata UNO',d:'Con una carta sola premi UNO entro 3 secondi'},{k:'drawMatch',t:'b',def:false,l:'Pesca fino a poter giocare'},{k:'start',t:'o',o:[7,10],def:7,l:'Carte iniziali'}],
 scopa:[{k:'reBello',t:'b',def:false,l:'Re bello',d:'Il Re di denari vale 1 punto extra'},{k:'assi',t:'b',def:false,l:'Scopa d’assi',d:'L’asso prende tutto il tavolo'}],
+cirulla:[{k:'accusi',t:'b',def:true,l:'Accusi',d:'Buona da tre (+3) e decino (+10) dichiarati a ogni distribuzione'},{k:'grandePiccola',t:'b',def:true,l:'Grande e Piccola',d:'Figure di denari (+5) e scala di denari da Asso a 7'},{k:'reBello',t:'b',def:false,l:'Re bello',d:'Il Re di denari vale 1 punto extra'}],
 briscola:[{k:'striscio',t:'b',def:false,l:'Striscio (senza briscola)'},{k:'scoperta',t:'b',def:true,l:'Briscola scoperta'}],
 tressette:[{k:'ultimo',t:'b',def:true,l:'Punto dell’ultima presa'}],
 scala40:[{k:'open',t:'o',o:[30,40,50],def:40,l:'Punti per aprire'},{k:'jolly',t:'o',o:[2,4],def:4,l:'Jolly'},{k:'mazzi',t:'o',o:[1,2],def:2,l:'Mazzi da 52'}],
@@ -1194,8 +1195,8 @@ function goalSetup(c,s){if(!s.goals)return '';return `<div class="fld"><span>Obi
 function multiSetup(c,s){const o=Array.from({length:s.maxP-s.minP+1},(_,i)=>s.minP+i);return `<div class="fld"><span>Numero di giocatori</span><div class="seg">${o.map(n=>`<button class="seg-btn ${c.players===n?'on':''}" data-action="players" data-v="${n}">${n}</button>`).join('')}</div></div>${s.minP===1?'':`<div class="fld"><span>Giocatori</span>${Array.from({length:c.players},(_,i)=>`<input data-sname="${i}" maxlength="20" placeholder="Giocatore ${i+1}" value="${esc(c['n'+i]||'')}" style="margin-bottom:8px">`).join('')}</div>`}`}
 function multiBoard(m){return `<div class="mlist">${m.names.map((n,i)=>`<div class="mrow glass ${m.winner===i?'won':''}"><div class="mtop"><span class="pname">${esc(n)}</span><span class="mbig">${m.score[i]}</span></div><div class="steps">${(m.steps||[1]).map(s=>`<button data-action="point" data-p="${i}" data-step="${s}">${s>0?'+':''}${s}</button>`).join('')}</div></div>`).join('')}</div>`}
 function finishSimple(m){const sc=m.score,ref=(m.low||m.down)?Math.min(...sc):Math.max(...sc),l=sc.map((v,i)=>v===ref?i:-1).filter(i=>i>=0);if(l.length!==1){alert('Punteggio in parità: non c’è un solo vincitore.');return}if(!confirm('Terminare la partita ora? Vince chi è in vantaggio.'))return;pushHistory(m);m.winner=l[0];logMatch(m);state.sheet=false;save();render()}
-const PLAY={tris:1,forza4:1,dama:1,scopa:1,scacchi:1,scala40:1,briscola:1,tressette:1,othello:1,uno:1,navale:1,poker:1,domino:1,ramino:1,tombola:1,yahtzee:1,arrabbiare:1,cuori:1,monopoli:1,solitario:1,blackjack:1,settemezzo:1,memory:1};
-const N2GAMES={scopa:{min:2,max:2},briscola:{min:2,max:2},tressette:{min:2,max:2},scala40:{min:2,max:2},ramino:{min:2,max:2},poker:{min:2,max:2},domino:{min:2,max:2},uno:{min:2,max:8},cuori:{min:4,max:4},tombola:{min:2,max:8},yahtzee:{min:2,max:6},arrabbiare:{min:2,max:4}};
+const PLAY={tris:1,forza4:1,dama:1,scopa:1,cirulla:1,scacchi:1,scala40:1,briscola:1,tressette:1,othello:1,uno:1,navale:1,poker:1,domino:1,ramino:1,tombola:1,yahtzee:1,arrabbiare:1,cuori:1,monopoli:1,solitario:1,blackjack:1,settemezzo:1,memory:1};
+const N2GAMES={scopa:{min:2,max:2},cirulla:{min:2,max:2},briscola:{min:2,max:2},tressette:{min:2,max:2},scala40:{min:2,max:2},ramino:{min:2,max:2},poker:{min:2,max:2},domino:{min:2,max:2},uno:{min:2,max:8},cuori:{min:4,max:4},tombola:{min:2,max:8},yahtzee:{min:2,max:6},arrabbiare:{min:2,max:4}};
 const ONLINE2={};Object.keys(N2GAMES).forEach(k=>ONLINE2[k]=1);
 function playSetup(c,s){if(!PLAY[s.id])return '';return `<div class="fld"><span>Come vuoi usarlo?</span><div class="seg"><button class="seg-btn ${c.play==='points'?'on':''}" data-action="playmode" data-v="points">📝 Solo punti</button><button class="seg-btn ${c.play!=='points'?'on':''}" data-action="playmode" data-v="play">🎮 Gioca qui</button></div></div>`}
 const pgST=(f,ms)=>{const e=pg.epoch;return setTimeout(()=>{if(e===pg.epoch)f()},ms*SPD())};
@@ -1231,7 +1232,7 @@ pg.epoch=(pg.epoch||0)+1;pg.over=false;pg.msg='';pg.last=-1;pg.handId=(pg.handId
 if(N2.on&&!N2.started){pgDraw();return}
 pg.b=Array(pg.game==='tris'?9:42).fill(-1);pg.turn=pg.first;pg.first=1-pg.first;
 const g=pg.game;
-if(g==='dama')dmInit();else if(g==='scopa')scInit();else if(g==='scacchi')chInit();else if(g==='scala40'||g==='ramino')skInit();
+if(g==='dama')dmInit();else if(g==='scopa'||g==='cirulla')scInit();else if(g==='scacchi')chInit();else if(g==='scala40'||g==='ramino')skInit();
 else if(g==='tombola')tbInit();else if(g==='yahtzee')ykInit();else if(g==='arrabbiare')ldInit();else if(g==='cuori')hsInit();
 else if(g==='briscola'||g==='tressette')bsInit();else if(g==='othello')otInit();else if(g==='uno')unInit();
 else if(g==='navale')nvInit();else if(g==='poker')pkInit();else if(g==='domino')dtInit();else if(g==='monopoli')mpInit();
@@ -1250,7 +1251,7 @@ pg.turn=1-p;pgDraw();pgAI();
 function pgAI(){
 const g=pg.game;
 if(['monopoli','tombola','yahtzee','arrabbiare','solitario','blackjack','settemezzo','memory'].includes(g))return;
-if(g==='dama')return dmAI();if(g==='scopa')return scAIgo();if(g==='scacchi')return chAI();
+if(g==='dama')return dmAI();if(g==='scopa'||g==='cirulla')return scAIgo();if(g==='scacchi')return chAI();
 if(g==='scala40'||g==='ramino')return skAI();if(g==='cuori')return hsAI();
 if(g==='briscola'||g==='tressette')return bsAI();if(g==='othello')return otAI();
 if(g==='uno')return unAI();if(g==='navale')return nvAI();if(g==='poker')return pkAI();if(g==='domino')return dtAI();
@@ -1279,7 +1280,7 @@ function pgDraw(){if(CF.drag)cfCancel();if(SLD.on)slCancel();const prev=pgSnap()
 function pgAward(){if(!pg.over||pg._aw||pg.win===undefined)return;pg._aw=true;const g=pg.game;
 let extra={};
 if(g==='solitario'&&pg.sol)extra={score:pg.sol.score,time:pg.sol.time};
-if(g==='scopa'&&pg.sc){if(pg.sc.scope[0]>=3)unlock('scopa3');if(pg.sc.took[0].some(c=>c.s===0&&c.v===7))unlock('settebello')}
+if((g==='scopa'||g==='cirulla')&&pg.sc){if(pg.sc.scope[0]>=3)unlock('scopa3');if(pg.sc.took[0].some(c=>c.s===0&&c.v===7))unlock('settebello')}
 if(g==='monopoli'&&pg.mp&&pg.mp.hs.some(h=>h===5))unlock('hotel');
 award(g,pg.win===0,extra);
 }
@@ -1292,13 +1293,13 @@ if(g==='settemezzo')return smDraw();if(g==='memory')return mmDraw();
 if(g==='scacchi')return chDraw();if(g==='scala40'||g==='ramino')return skDraw();if(g==='tombola')return tbDraw();
 if(g==='othello')return otDraw();if(g==='uno')return unDraw();if(g==='navale')return nvDraw();if(g==='poker')return pkDraw();
 if(g==='yahtzee')return ykDraw();if(g==='arrabbiare')return ldDraw();if(g==='cuori')return hsDraw();if(g==='domino')return dtDraw();
-if(g==='briscola'||g==='tressette')return bsDraw();if(g==='dama')return dmDraw();if(g==='scopa')return scDraw();
+if(g==='briscola'||g==='tressette')return bsDraw();if(g==='dama')return dmDraw();if(g==='scopa'||g==='cirulla')return scDraw();
 return pgDrawGrid();
 }
 function pgScoreHTML(){const m=state.match;return `<div class="pg-score ${m.names.length>2?'many':''}">${m.names.map((_,i)=>`<div class="${(pg.game==='monopoli'?(pg.mp&&pg.mp.turn===i):pg.turn===i)&&!pg.over?'on':''}"><span>${esc(pgName(i))}</span><big>${['monopoli','blackjack','settemezzo','poker'].includes(pg.game)?'€'+m.score[i]:m.score[i]}</big></div>`).join('')}</div>`}
 function pgModeSel(){
 if(pg.mode==='online'&&(net.ready||N2.started))return '';
-const only={scopa:1,scala40:1,briscola:1,tressette:1,uno:1,navale:1,poker:1,domino:1,ramino:1,tombola:1,yahtzee:1,arrabbiare:1,cuori:1,monopoli:1,blackjack:1,settemezzo:1,solitario:1,memory:1};
+const only={scopa:1,cirulla:1,scala40:1,briscola:1,tressette:1,uno:1,navale:1,poker:1,domino:1,ramino:1,tombola:1,yahtzee:1,arrabbiare:1,cuori:1,monopoli:1,blackjack:1,settemezzo:1,solitario:1,memory:1};
 const opts=ONLINE2[pg.game]?[['easy','🤖 Facile'],['hard','🤖 Difficile'],['online','🌐 Online']]:only[pg.game]?[['easy','🤖 Facile'],['hard','🤖 Difficile']]:[['pvp','👥 2 giocatori'],['easy','🤖 Facile'],['hard','🤖 Difficile'],['online','🌐 Online']];
 return `<select class="pg-sel" id="pgModeSel">${opts.map(([v,l])=>`<option value="${v}" ${pg.mode===v?'selected':''}>${l}</option>`).join('')}</select>`;
 }
@@ -1470,7 +1471,7 @@ N2.pub({t:'roster2',roster:N2.roster(),seats:N2.seats,started:N2.started});save(
 }else if(d.t==='emo'&&isReaction(d.e)){const s=N2.uids[d.u];if(s===undefined)return;toast((N2.names[s]||'Ospite')+': '+d.e);SFX.tap()}
 };
 N2.kick=function(){if(!N2.started||pg.over)return;const g=pg.game,t=pg.turn;if(!N2.cpu[t])return;
-if(g==='scopa')scAIgo();else if(g==='briscola'||g==='tressette')bsAI();else if(g==='scala40'||g==='ramino')skAI();else if(g==='poker')pkAI();else if(g==='domino')dtAI();else if(g==='uno')unAI();else if(g==='cuori')hsAI();else if(g==='yahtzee')ykCPU();else if(g==='arrabbiare')ldCPU(t)};
+if(g==='scopa'||g==='cirulla')scAIgo();else if(g==='briscola'||g==='tressette')bsAI();else if(g==='scala40'||g==='ramino')skAI();else if(g==='poker')pkAI();else if(g==='domino')dtAI();else if(g==='uno')unAI();else if(g==='cuori')hsAI();else if(g==='yahtzee')ykCPU();else if(g==='arrabbiare')ldCPU(t)};
 N2.start=function(){
 if(N2.humans()<2){toast('Serve almeno un amico in stanza per giocare online');return}
 for(let i=1;i<N2.seats;i++)if(N2.cpu[i])N2.names[i]='Computer '+(i+1);
@@ -1512,7 +1513,7 @@ else if(d.t==='emo'&&isReaction(d.e)){const i=(N2.rosterUids||[]).indexOf(d.u);i
 N2.autoMove=function(seat){
 const g=pg.game;
 if(g==='uno')unDeckBtn(seat);
-else if(g==='scopa'){const h=pg.sc.hand[seat];if(h.length)scTap(Math.floor(Math.random()*h.length),seat)}
+else if(g==='scopa'||g==='cirulla'){const h=pg.sc.hand[seat];if(h.length)scTap(Math.floor(Math.random()*h.length),seat)}
 else if(g==='briscola'||g==='tressette'){const h=pg.bs.hand[seat];const i=h.findIndex((c,k)=>bsLegal(seat,k));if(i>=0)bsTap(i,seat)}
 else if(g==='domino'){const h=pg.dt.hand[seat];const i=h.findIndex(t=>dtFits(t).some(Boolean));if(i>=0)dtTap(i,seat);else if(pg.dt.yard.length)dtDeckBtn(seat);else dtPass(seat)}
 else if(g==='cuori'){const h=pg.hs.hand[seat];const i=h.findIndex(c=>hsLegal(seat,c));if(i>=0)hsTap(i,seat)}
@@ -1554,6 +1555,7 @@ const N2_VIEW={
 scopa(sh,s){const c=pg.sc;sh.t=c.table.map(x=>[x.s,x.v]);sh.tk=c.took.map(t=>t.length);sh.sp=c.scope;sh.dk=c.deck.length;return{h:c.hand[s].map(x=>[x.s,x.v]),oc:c.hand[1-s].length,pend:c.pend&&c.pend.p===s?{hi:c.pend.hi,o:c.pend.opts}:null}},
 briscola(sh,s){const b=pg.bs;sh.tb=b.table.map(c=>c?[c.s,c.v]:null);sh.pts=b.took.map(t=>t.reduce((x,c)=>x+bsPts(c),0));sh.tk=b.took.map(t=>t.length);sh.tr=b.trump?[b.trump.s,b.trump.v]:null;sh.dk=b.deck.length;sh.lead=b.lead;sh.lock=b.lock;sh.lw=b.lastWin===undefined?-1:b.lastWin;sh.hide=b.hide&&b.deck.length>0;return{h:b.hand[s].map(c=>[c.s,c.v]),oc:b.hand[1-s].length}},
 tressette(sh,s){return N2_VIEW.briscola(sh,s)},
+cirulla(sh,s){return N2_VIEW.scopa(sh,s)},
 scala40(sh,s){const k=pg.sk,t=k.disc[k.disc.length-1];sh.ms=k.melds.map(m=>({t:m.type,o:m.owner,c:m.cards.map(c=>[c.id,c.s,c.r])}));sh.op=k.opened;sh.dk=k.deck.length;sh.dt=t?[t.id,t.s,t.r]:null;sh.ph=k.phase;return{h:k.hands[s].map(c=>[c.id,c.s,c.r]),oc:k.hands[1-s].length}},
 ramino(sh,s){return N2_VIEW.scala40(sh,s)},
 poker(sh,s){const p=pg.pk;sh.b=p.board.map(c=>[c.s,c.r]);sh.bet=p.bet;sh.cur=p.cur;sh.st=p.street;sh.d=p.dealer;sh.show=p.show;sh.act=p.acted;return{h:p.hole[s].map(c=>[c.s,c.r]),oh:p.show?p.hole[1-s].map(c=>[c.s,c.r]):null}},
@@ -1574,6 +1576,7 @@ const N2_SHADOW={
 scopa(sh,p,R){pg.sc={hand:[p.h.map(C_it),D(p.oc)],table:sh.t.map(C_it),took:[D(sh.tk[R(0)]),D(sh.tk[R(1)])],scope:[sh.sp[R(0)],sh.sp[R(1)]],deck:D(sh.dk),last:-1,fresh:[],pend:p.pend?{hi:p.pend.hi,opts:p.pend.o,p:0}:null}},
 briscola(sh,p,R,n,me){pg.bs={hand:[p.h.map(C_it),D(p.oc)],table:[0,1].map(j=>sh.tb[R(j)]?C_it(sh.tb[R(j)]):null),trump:sh.tr?C_it(sh.tr):null,took:[D(sh.tk[R(0)]),D(sh.tk[R(1)])],pts:[sh.pts[R(0)],sh.pts[R(1)]],deck:D(sh.dk),lead:(sh.lead-me+n)%n,lock:sh.lock,lastWin:sh.lw<0?-1:(sh.lw-me+n)%n,hide:sh.hide}},
 tressette(sh,p,R,n,me){N2_SHADOW.briscola(sh,p,R,n,me)},
+cirulla(sh,p,R,n,me){N2_SHADOW.scopa(sh,p,R,n,me)},
 scala40(sh,p,R,n,me){const own=p.h.map(C_sk),ids=own.map(c=>c.id);N2.sel=N2.sel.filter(i=>ids.includes(i));pg.sk={hands:[own,D(p.oc)],melds:sh.ms.map(m=>({type:m.t,owner:(m.o-me+n)%n,cards:m.c.map(C_sk)})),opened:[sh.op[R(0)],sh.op[R(1)]],deck:D(sh.dk),disc:sh.dt?[C_sk(sh.dt)]:[],phase:sh.ph,sel:N2.sel.slice(),turns:0}},
 ramino(sh,p,R,n,me){N2_SHADOW.scala40(sh,p,R,n,me)},
 poker(sh,p,R,n,me){pg.pk={hole:[p.h.map(C_fr),sh.show&&p.oh?p.oh.map(C_fr):D(2)],board:sh.b.map(C_fr),bet:[sh.bet[R(0)],sh.bet[R(1)]],cur:[sh.cur[R(0)],sh.cur[R(1)]],street:sh.st,dealer:(sh.d-me+n)%n,acted:[sh.act[R(0)],sh.act[R(1)]],show:sh.show,over:sh.over,deck:D(40)}},
@@ -1602,7 +1605,7 @@ render();pgDraw();
 }
 function n2dispatch(d,seat){
 const g=pg.game,a=d.a;
-if(g==='scopa'){if(a==='scTap')scTap(d.i,seat);else if(a==='scPick')scPick(d.i,seat)}
+if(g==='scopa'||g==='cirulla'){if(a==='scTap')scTap(d.i,seat);else if(a==='scPick')scPick(d.i,seat)}
 else if(g==='briscola'||g==='tressette'){if(a==='bsTap')bsTap(d.i,seat)}
 else if(g==='scala40'||g==='ramino'){const keep=pg.sk.sel;
 if(a==='skDeck')skDeck(seat);else if(a==='skDisc')skDisc(seat);else if(a==='skCala'){pg.sk.sel=(d.ids||[]).slice();skCala(seat)}else if(a==='skDump'){pg.sk.sel=[d.id];skDump(seat)}else if(a==='skMeld'){pg.sk.sel=[d.id];skMeld(d.i,seat)}pg.sk.sel=keep}
@@ -1616,7 +1619,7 @@ else if(g==='arrabbiare'){if(a==='ldRoll')ldRoll(seat);else if(a==='ldPeg')ldPeg
 const t=V('app','turnTimer');if(t)N2.turnEnds=Date.now()+t*1000;
 if(N2.on&&N2.role==='host'&&N2.started)N2.queueView(true);
 }
-const N2_SEND={scopa:{scTap:1,scPick:1},briscola:{bsTap:1},tressette:{bsTap:1},scala40:{skDeck:1,skDisc:1,skCala:1,skDump:1,skMeld:1},ramino:{skDeck:1,skDisc:1,skCala:1,skDump:1,skMeld:1},poker:{pkAct:1},domino:{dtTap:1,dtSide:1,dtDeck:1,dtPass:1,dtDrop:1},uno:{unTap:1,unColor:1,unDeck:1,unCall:1,unSwap:1},cuori:{hsTap:1,hsPass:1},tombola:{tbPause:1},yahtzee:{ykRoll:1,ykHold:1,ykPick:1},arrabbiare:{ldRoll:1,ldPeg:1}};
+const N2_SEND={scopa:{scTap:1,scPick:1},cirulla:{scTap:1,scPick:1},briscola:{bsTap:1},tressette:{bsTap:1},scala40:{skDeck:1,skDisc:1,skCala:1,skDump:1,skMeld:1},ramino:{skDeck:1,skDisc:1,skCala:1,skDump:1,skMeld:1},poker:{pkAct:1},domino:{dtTap:1,dtSide:1,dtDeck:1,dtPass:1,dtDrop:1},uno:{unTap:1,unColor:1,unDeck:1,unCall:1,unSwap:1},cuori:{hsTap:1,hsPass:1},tombola:{tbPause:1},yahtzee:{ykRoll:1,ykHold:1,ykPick:1},arrabbiare:{ldRoll:1,ldPeg:1}};
 setInterval(()=>{
 if(N2.on&&N2.role==='guest'&&N2.started&&!N2.hostLeft&&Date.now()-N2.lastViewAt>5000){N2.lastViewAt=Date.now();N2.pub({t:'sync2'})}
 const t=V('app','turnTimer');
@@ -1668,15 +1671,46 @@ el.innerHTML=pgFrame(`<div class="dm">${cells}</div>${netReact()}`);
 /* SCOPA */
 const SU=['♦','♥','♠','♣'],VL=['','A','2','3','4','5','6','7','F','C','R'];
 function scDeck(){const d=[];for(let s=0;s<4;s++)for(let v=1;v<=10;v++)d.push({s,v,id:'c'+s+'_'+v});for(let i=d.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[d[i],d[j]]=[d[j],d[i]]}return d}
+const isCir=()=>pg.game==='cirulla';
+function scSubsets(table,target){const res=[],n=table.length;
+for(let m=1;m<(1<<n);m++){let s=0;const idx=[];for(let i=0;i<n;i++)if(m>>i&1){s+=table[i].v;idx.push(i)}if(s===target)res.push(idx)}
+return res}
 function scOpts(table,card){
+if(isCir()){
+if(card.v===1){
+if(!table.length)return [];
+const aces=table.map((c,i)=>c.v===1?i:-1).filter(i=>i>=0);
+if(!aces.length)return [table.map((_,i)=>i)];
+const seen=new Set(),out=[];
+[...aces.map(i=>[i]),...scSubsets(table,14)].forEach(o=>{const k=o.join(',');if(!seen.has(k)){seen.add(k);out.push(o)}});
+return out;
+}
+const eq=table.map((c,i)=>c.v===card.v?i:-1).filter(i=>i>=0);
+const seen=new Set(),out=[];
+[...eq.map(i=>[i]),...(eq.length?[]:scSubsets(table,card.v)),...scSubsets(table,15-card.v)]
+.forEach(o=>{const k=o.join(',');if(!seen.has(k)){seen.add(k);out.push(o)}});
+return out;
+}
 if(V('scopa','assi')&&card.v===1&&table.length)return [table.map((_,i)=>i)];
 const eq=table.map((c,i)=>c.v===card.v?i:-1).filter(i=>i>=0);if(eq.length)return eq.map(i=>[i]);
-const res=[],n=table.length;
-for(let m=1;m<(1<<n);m++){let s=0;const idx=[];for(let i=0;i<n;i++)if(m>>i&1){s+=table[i].v;idx.push(i)}if(s===card.v)res.push(idx)}
-return res;
+return scSubsets(table,card.v);
 }
-function scInit(){const deck=scDeck();pg.sc={deck,table:deck.splice(0,4),hand:[[],[]],took:[[],[]],scope:[0,0],last:-1,pend:null};scDeal();pg.sc.fresh=pg.sc.fresh.concat(pg.sc.table)}
-function scDeal(){const s=pg.sc;for(let k=0;k<3;k++)[0,1].forEach(p=>s.hand[p].push(s.deck.shift()));s.fresh=s.hand[0].slice()}
+function scInit(){
+let deck=scDeck(),table=deck.splice(0,4),guard=0;
+if(isCir()){while(table.filter(c=>c.v===1).length>=2&&![15,30].includes(table.reduce((x,c)=>x+c.v,0))&&guard++<20){deck=scDeck();table=deck.splice(0,4)}}
+pg.sc={deck,table,hand:[[],[]],took:[[],[]],scope:[0,0],last:-1,pend:null,notes:[]};
+if(isCir()){const sum=table.reduce((x,c)=>x+c.v,0);
+if(sum===15||sum===30){const dealer=1-pg.turn,n=sum/15;pg.sc.took[dealer].push(...table);pg.sc.scope[dealer]+=n;pg.sc.last=dealer;pg.sc.table=[];
+pg.sc.notes.push(pgName(dealer)+' gira '+(n===1?'una scopa':'due scope')+' ('+sum+' in tavola)');SFX.coin()}}
+scDeal();pg.sc.fresh=pg.sc.fresh.concat(pg.sc.table);
+if(pg.sc.notes.length)pg.msg=pg.sc.notes.join(' · ');
+}
+function scDeal(){const s=pg.sc;for(let k=0;k<3;k++)[0,1].forEach(p=>s.hand[p].push(s.deck.shift()));s.fresh=s.hand[0].slice();
+if(isCir()&&V('cirulla','accusi'))[0,1].forEach(p=>{const h=s.hand[p],sum=h.reduce((x,c)=>x+c.v,0);
+let bonus=0;const what=[];
+if(sum<10){bonus+=3;what.push('buona da tre')}
+if(h[0].v===h[1].v&&h[1].v===h[2].v){bonus+=10;what.push('decino')}
+if(bonus){s.scope[p]+=bonus;s.notes=s.notes||[];s.notes.push(pgName(p)+' accusa '+what.join(' + ')+' (+'+bonus+')');SFX.coin()}})}
 function scTap(hi,p=0){const s=pg.sc;if(pg.over||pg.turn!==p||s.pend)return;const c=s.hand[p][hi];if(!c)return;const o=scOpts(s.table,c);if(o.length>1){s.pend={hi,opts:o,p};pgDraw();return}scMove(p,hi,o[0]||null)}
 function scPick(j,p=0){const s=pg.sc;if(!s.pend||s.pend.p!==p)return;const {hi,opts}=s.pend;s.pend=null;scMove(p,hi,opts[j])}
 function scMove(p,hi,opt){
@@ -1686,7 +1720,7 @@ const last=!s.deck.length&&!s.hand[0].length&&!s.hand[1].length,scopa=!s.table.l
 pg.msg=`${pgName(p)}: ${lbl(card)} prende ${cap.map(lbl).join(' ')}${scopa?' · SCOPA! 🧹':''}`;if(scopa)SFX.coin()}
 else{s.table.push(card);s.fresh=[card];if(p===1)pg.fx={from:'opp'};pg.msg=`${pgName(p)} cala ${lbl(card)}`}
 pg.turn=1-p;
-if(!s.hand[0].length&&!s.hand[1].length){if(s.deck.length)scDeal();else{scEnd();return}}
+if(!s.hand[0].length&&!s.hand[1].length){if(s.deck.length){s.notes=[];scDeal();if(s.notes.length)pg.msg=s.notes.join(' · ')}else{scEnd();return}}
 pgDraw();scAIgo();
 }
 function scScore(s){
@@ -1694,15 +1728,22 @@ const [a,b]=s.took,pts=[0,0];
 if(a.length!==b.length)pts[a.length>b.length?0:1]++;
 const da=a.filter(c=>c.s===0).length,db=b.filter(c=>c.s===0).length;if(da!==db)pts[da>db?0:1]++;
 [0,1].forEach(i=>{if(s.took[i].some(c=>c.s===0&&c.v===7))pts[i]++});
-if(V('scopa','reBello'))[0,1].forEach(i=>{if(s.took[i].some(c=>c.s===0&&c.v===10))pts[i]++});
+if(V(pg.game,'reBello'))[0,1].forEach(i=>{if(s.took[i].some(c=>c.s===0&&c.v===10))pts[i]++});
+if(isCir()&&V('cirulla','grandePiccola'))[0,1].forEach(i=>{const den=new Set(s.took[i].filter(c=>c.s===0).map(c=>c.v));
+if(den.has(8)&&den.has(9)&&den.has(10))pts[i]+=5;
+if(den.has(1)&&den.has(2)&&den.has(3)){let run=3;while(run<7&&den.has(run+1))run++;pts[i]+=run}});
 const PV={7:21,6:18,1:16,5:15,4:14,3:13,2:12,8:10,9:10,10:10};
 const prim=t=>{let s2=0;for(let s=0;s<4;s++){const c=t.filter(x=>x.s===s);if(!c.length)return -1;s2+=Math.max(...c.map(x=>PV[x.v]))}return s2};
 const pa=prim(a),pb=prim(b);if(pa!==pb)pts[pa>pb?0:1]++;
 pts[0]+=s.scope[0];pts[1]+=s.scope[1];return pts;
 }
-function scEnd(){const s=pg.sc;if(s.last>=0&&s.table.length){s.took[s.last].push(...s.table);s.table=[]}const p=scScore(s);pg.over=true;pg.win=p[0]>p[1]?0:p[1]>p[0]?1:-1;if(p[0]>p[1])confetti();pg.msg=`Mano finita: ${pgName(0)} +${p[0]} · ${pgName(1)} +${p[1]}`;addBoth(p[0],p[1]);pgDraw();if(state.match&&state.match.winner!==null)pgST(closePg,2400)}
+function scEnd(){const s=pg.sc;if(s.last>=0&&s.table.length){s.took[s.last].push(...s.table);s.table=[]}const p=scScore(s);pg.over=true;pg.win=p[0]>p[1]?0:p[1]>p[0]?1:-1;if(p[0]>p[1])confetti();pg.msg=`Mano finita: ${pgName(0)} +${p[0]} · ${pgName(1)} +${p[1]}`;
+const capotto=isCir()?[0,1].find(i=>s.took[i].filter(c=>c.s===0).length===10):undefined;
+if(capotto!==undefined){pg.win=capotto;pg.msg='🏆 CAPOTTO! '+pgName(capotto)+' ha preso tutti i denari e vince la partita';confetti();
+const need=Math.max(0,(state.match.goal||51)-state.match.score[capotto]);p[capotto]+=need}
+addBoth(p[0],p[1]);pgDraw();if(state.match&&state.match.winner!==null)pgST(closePg,2400)}
 function scEvalMove(sc,card,opt){
-if(!opt){const sum=sc.table.reduce((x,c)=>x+c.v,0)+card.v;return -card.v*.1-(card.s===0?3:0)-(card.v===7?(card.s===0?40:5):0)-(sum<=10?6:0)}
+if(!opt){const sum=sc.table.reduce((x,c)=>x+c.v,0)+card.v;return -card.v*.1-(card.s===0?3:0)-(card.v===7?(card.s===0?40:5):0)-(sum<=10?6:0)-(isCir()&&card.v===1?25:0)}
 const cs=opt.map(i=>sc.table[i]).concat(card);
 let v=cs.length+cs.filter(c=>c.s===0).length*2+cs.filter(c=>c.v===7).length*3+(cs.some(c=>c.s===0&&c.v===7)?12:0);
 if(opt.length===sc.table.length)v+=10;return v;
@@ -3221,7 +3262,7 @@ const CF_LOCAL={scTap:d=>scTap(d.i),scPick:d=>scPick(d.i),bsTap:d=>bsTap(d.i),hs
 function cfSend(a,ds){ds=ds||{};if(N2.on&&N2.role==='guest'){if(N2_SEND[pg.game]&&N2_SEND[pg.game][a])N2.sendAct(a,ds);return}if(CF_LOCAL[a])CF_LOCAL[a](ds)}
 function cfDrop(g,i,zone,fc){
 if(fc&&fc.classList.contains('dim')&&zone!=='tap'){const inn=fc.querySelector('.fcin');if(inn&&inn.animate)inn.animate([{transform:'translateX(0)'},{transform:'translateX(-7px)'},{transform:'translateX(7px)'},{transform:'translateX(0)'}],{duration:240});toast('Questa carta non è giocabile ora');return}
-if(g==='scopa')cfSend('scTap',{i});
+if(g==='scopa'||g==='cirulla')cfSend('scTap',{i});
 else if(g==='briscola'||g==='tressette')cfSend('bsTap',{i});
 else if(g==='cuori')cfSend('hsTap',{i});
 else if(g==='uno')cfSend('unTap',{i});
@@ -3344,6 +3385,7 @@ dama:[['🎯','Scopo','Cattura o blocca tutte le pedine avversarie.'],['🎮','M
 scacchi:[['🎯','Scopo','Scacco matto al re avversario.'],['🎮','Movimento','Pedone, torre, alfiere, cavallo, donna e re secondo le regole standard.'],['♟','Speciali','Arrocco, en passant e promozione automatica a donna.'],['🏁','Fine','Matto = vittoria; stallo o 50 mosse senza catture = patta.']],
 othello:[['🎯','Scopo','Più dischi del proprio colore a fine partita.'],['🎮','Come si gioca','Ogni mossa racchiude dischi avversari che si girano.'],['⏭','Passo','Senza mosse legali si passa automaticamente.']],
 navale:[['🎯','Scopo','Affonda tutta la flotta nemica.'],['🎮','Come si gioca','Spara su una casella: acqua, colpita o affondata.'],['🚢','Flotta','Classica 5-4-3-3-2, o rapida/mini dalle varianti.']],
+cirulla:[['🎯','Scopo','Prima a 51 punti: come la Scopa, ma con prese a 15, accusi e combinazioni di denari.'],['🃏','Prese','Semplice (valore uguale o somma), a 15 (la tua carta + quelle prese = 15) o d’asso: l’asso prende tutto il tavolo, salvo che ci sia già un asso. Se puoi prendere, devi prendere.'],['👊','Accusi','A ogni distribuzione: tre carte con somma sotto 10 = buona da tre (+3); tre uguali = decino (+10).'],['♦','Grande e Piccola','Fante, Cavallo e Re di denari = +5. Asso, 2, 3 di denari = +3, più 1 per ogni denaro consecutivo fino al 7.'],['🏆','Capotto','Prendere tutti e 10 i denari vince subito la partita. Se le 4 carte iniziali sommano 15 o 30, il mazziere le raccoglie con 1 o 2 scope.']],
 scopa:[['🎯','Scopo','Più punti: carte, denari, settebello, primiera e scope.'],['🎮','Come si gioca','Cala una carta: prende il valore uguale o la somma di più carte, altrimenti resta in tavola.'],['🧹','Scopa','Prendere tutto il tavolo vale 1 punto (non nell’ultima presa).'],['📊','Punteggio','Carte >20, denari >5, 7♦, primiera (7=21, 6=18, A=16…), scope.']],
 briscola:[['🎯','Scopo','Oltre 60 punti sui 120 totali.'],['🎮','Come si gioca','3 carte in mano; dopo la presa si pesca: prima chi vince.'],['🥇','Valori','A 11, 3 10, Re 4, Cavallo 3, Fante 2. Vince la briscola più alta, poi il seme di mano.']],
 tressette:[['🎯','Scopo','Più punti: assi 1, 2/3/figure ⅓.'],['🎮','Come si gioca','10 carte a testa, a mazzo finito si risponde al seme.'],['📊','Conteggio','Punti totali ÷ 3, più 1 per l’ultima presa.'],['🥇','Ordine','3, 2, A, Re, Cavallo, Fante, 7, 6, 5, 4.']],
@@ -3464,7 +3506,7 @@ function coach(){
 unlock('coach');
 if(pg.hints>=3){toast('Massimo 3 suggerimenti per mano');return}
 const g=pg.game;let msg='',sel='';
-if(g==='scopa'&&pg.sc&&pg.turn===0){const m=scBestMove(pg.sc,0);if(m){msg='Gioca '+VL[pg.sc.hand[0][m.hi].v]+SU[pg.sc.hand[0][m.hi].s]+(m.opt?' e prendi il tavolo':' (non può prendere)');sel=`#pg .fcard[data-i="${m.hi}"]`}}
+if((g==='scopa'||g==='cirulla')&&pg.sc&&pg.turn===0){const m=scBestMove(pg.sc,0);if(m){msg='Gioca '+VL[pg.sc.hand[0][m.hi].v]+SU[pg.sc.hand[0][m.hi].s]+(m.opt?' e prendi il tavolo':' (non può prendere)');sel=`#pg .fcard[data-i="${m.hi}"]`}}
 else if((g==='briscola'||g==='tressette')&&pg.bs&&pg.turn===0){const h=pg.bs.hand[0],tr=pg.bs.trump?pg.bs.trump.s:-1;
 const cost=c=>bsPts(c)+(c.s===tr?20:0);const i=h.map((c,k)=>k).filter(k=>bsLegal(0,k)).sort((a,b)=>cost(h[a])-cost(h[b]))[0];
 if(i!==undefined){msg='Butta la carta meno preziosa: '+VL[h[i].v]+SU[h[i].s];sel=`#pg .fcard[data-i="${i}"]`}}
