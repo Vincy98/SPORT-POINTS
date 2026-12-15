@@ -408,6 +408,23 @@ body.lefty .trumpmini{left:auto;right:0}
 .swatches{display:flex;gap:6px}
 .swatches button{width:26px;height:26px;border-radius:9px;border:2px solid transparent;cursor:pointer}
 .swatches button.on{border-color:var(--text);transform:scale(1.1)}
+/* SKYJO */
+.sjopps{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;width:100%}
+.sjopp{padding:7px 9px;border-radius:14px;background:rgba(128,128,128,.12);border:1px solid var(--stroke);text-align:center}
+.sjopp.on{border-color:#7CFFB2;background:rgba(124,255,178,.14)}
+.sjopp b{font-size:12px;display:block;margin-bottom:4px}
+.sjmini{display:grid;grid-template-columns:repeat(4,17px);gap:2px;justify-content:center}
+.sjmini i{height:22px;border-radius:4px;display:grid;place-items:center;font-size:10px;font-style:normal;font-weight:800;color:#10131a;background:#39415e;color:#aeb8d8}
+.sjgrid{display:grid;grid-template-columns:repeat(4,minmax(52px,72px));gap:7px;justify-content:center}
+.sjc{height:76px;border-radius:11px;border:2px solid rgba(255,255,255,.25);font-size:24px;font-weight:900;cursor:pointer;color:#10131a;font-family:inherit;box-shadow:0 6px 14px -8px #000}
+.sjc.cov{background:repeating-linear-gradient(45deg,#2b3a67 0 8px,#22305a 8px 16px);color:#8fa3d9}
+.sjc.gone{opacity:.18;background:transparent;border-style:dashed;color:transparent;cursor:default}
+.sjc:disabled{cursor:default}
+.sjneg{background:#b39dff}.sjzero{background:#7fd4ff}.sjlow{background:#5fe0a0}.sjmid{background:#ffd166}.sjhigh{background:#ff8fa3}
+.sjmini i.sjneg,.sjmini i.sjzero,.sjmini i.sjlow,.sjmini i.sjmid,.sjmini i.sjhigh{color:#10131a}
+.sjpiles{display:flex;gap:14px;align-items:center;justify-content:center}
+.sjpile{width:62px;height:82px;border-radius:11px;border:2px solid rgba(255,255,255,.3);font-size:22px;font-weight:900;cursor:pointer;font-family:inherit;color:#10131a}
+.sjpile.deck{background:repeating-linear-gradient(45deg,#2b3a67 0 8px,#22305a 8px 16px);color:#dbe6ff}
 /* MONOPOLI */
 .mpwrap{width:100%;display:flex;justify-content:center;flex:none}
 .mpboard{position:relative;display:grid;grid-template-columns:repeat(11,1fr);grid-template-rows:repeat(11,1fr);width:min(98vw,640px);aspect-ratio:1;gap:2px;padding:5px;border-radius:16px;background:linear-gradient(150deg,#0d4a2c,#062a19);border:2px solid rgba(255,255,255,.22);box-shadow:0 20px 44px -22px #000,inset 0 0 60px rgba(0,0,0,.45)}
@@ -657,6 +674,7 @@ const VDEF={
 app:[{k:'turnPop',t:'b',def:true,l:'Avviso “È il tuo turno”',d:'Pop-up a schermo quando tocca a te'},{k:'vibra',t:'b',def:true,l:'Vibrazione'},{k:'cardSize',t:'o',o:[85,100,115,130],def:100,l:'Dimensione carte (%)'},{k:'speed',t:'o',o:[.6,1,1.5],def:1,l:'Velocità animazioni'},{k:'hints',t:'b',def:true,l:'Suggerimenti (💡 Aiuto)'},{k:'turnTimer',t:'o',o:[0,30,60],def:0,l:'Timer turno online (s)'},{k:'lefty',t:'b',def:false,l:'Modalità mancini'},{k:'theme',t:'o',o:['notte','aurora','neon','carta'],def:'notte',l:'Tema'},{k:'accent',t:'o',o:['#5fe0a0','#5ab0ff','#ff6b9d','#ffd166','#b39dff','#ff9d5c'],def:'#5fe0a0',l:'Colore accento'}],
 uno:[{k:'stack',t:'b',def:false,l:'Accumulo +2 / +4',d:'Rispondi a una penalità con un’altra carta uguale'},{k:'seven0',t:'b',def:false,l:'Regola 7 e 0',d:'Il 7 scambia la mano, lo 0 fa ruotare tutte le mani'},{k:'jump',t:'b',def:false,l:'Salta il turno (jump-in)',d:'Carta identica all’ultima giocata: puoi giocarla fuori turno'},{k:'unoCall',t:'b',def:true,l:'Chiamata UNO',d:'Con una carta sola premi UNO entro 3 secondi'},{k:'drawMatch',t:'b',def:false,l:'Pesca fino a poter giocare'},{k:'start',t:'o',o:[7,10],def:7,l:'Carte iniziali'}],
 scopa:[{k:'reBello',t:'b',def:false,l:'Re bello',d:'Il Re di denari vale 1 punto extra'},{k:'assi',t:'b',def:false,l:'Scopa d’assi',d:'L’asso prende tutto il tavolo'}],
+skyjo:[{k:'raddoppio',t:'b',def:true,l:'Raddoppio',d:'Chi chiude senza il punteggio più basso raddoppia i suoi punti'},{k:'colonna',t:'b',def:true,l:'Colonna uguale',d:'Tre carte uguali in colonna si eliminano'}],
 cirulla:[{k:'accusi',t:'b',def:true,l:'Accusi',d:'Buona da tre (+3) e decino (+10) dichiarati a ogni distribuzione'},{k:'grandePiccola',t:'b',def:true,l:'Grande e Piccola',d:'Figure di denari (+5) e scala di denari da Asso a 7'},{k:'reBello',t:'b',def:false,l:'Re bello',d:'Il Re di denari vale 1 punto extra'}],
 briscola:[{k:'striscio',t:'b',def:false,l:'Striscio (senza briscola)'},{k:'scoperta',t:'b',def:true,l:'Briscola scoperta'}],
 tressette:[{k:'ultimo',t:'b',def:true,l:'Punto dell’ultima presa'}],
@@ -1001,6 +1019,10 @@ case 'ykPick':ykPick(el.dataset.v);break;
 case 'ldRoll':ldRoll();break;
 case 'ldPeg':ldPegTap(+el.dataset.i);break;
 case 'hsTap':hsTap(+el.dataset.i);break;
+case 'sjDeck':sjDrawCard('deck');break;
+case 'sjDisc':sjDrawCard('disc');break;
+case 'sjCell':sjCell(+el.dataset.i);break;
+case 'sjDiscard':sjDiscard();break;
 case 'tbPause':pg.tb.paused=!pg.tb.paused;pgDraw();break;
 case 'solStock':solStock();break;
 case 'solTap':solTap(el.dataset.t,+el.dataset.i,+el.dataset.k);break;
@@ -1196,7 +1218,7 @@ function multiSetup(c,s){const o=Array.from({length:s.maxP-s.minP+1},(_,i)=>s.mi
 function multiBoard(m){return `<div class="mlist">${m.names.map((n,i)=>`<div class="mrow glass ${m.winner===i?'won':''}"><div class="mtop"><span class="pname">${esc(n)}</span><span class="mbig">${m.score[i]}</span></div><div class="steps">${(m.steps||[1]).map(s=>`<button data-action="point" data-p="${i}" data-step="${s}">${s>0?'+':''}${s}</button>`).join('')}</div></div>`).join('')}</div>`}
 function finishSimple(m){const sc=m.score,ref=(m.low||m.down)?Math.min(...sc):Math.max(...sc),l=sc.map((v,i)=>v===ref?i:-1).filter(i=>i>=0);if(l.length!==1){alert('Punteggio in parità: non c’è un solo vincitore.');return}if(!confirm('Terminare la partita ora? Vince chi è in vantaggio.'))return;pushHistory(m);m.winner=l[0];logMatch(m);state.sheet=false;save();render()}
 const PLAY={tris:1,forza4:1,dama:1,scopa:1,cirulla:1,scacchi:1,scala40:1,briscola:1,tressette:1,othello:1,uno:1,navale:1,poker:1,domino:1,ramino:1,tombola:1,yahtzee:1,arrabbiare:1,cuori:1,monopoli:1,solitario:1,blackjack:1,settemezzo:1,memory:1};
-const N2GAMES={scopa:{min:2,max:2},cirulla:{min:2,max:2},briscola:{min:2,max:2},tressette:{min:2,max:2},scala40:{min:2,max:2},ramino:{min:2,max:2},poker:{min:2,max:2},domino:{min:2,max:2},uno:{min:2,max:8},cuori:{min:4,max:4},tombola:{min:2,max:8},yahtzee:{min:2,max:6},arrabbiare:{min:2,max:4}};
+const N2GAMES={scopa:{min:2,max:2},cirulla:{min:2,max:2},skyjo:{min:2,max:8},briscola:{min:2,max:2},tressette:{min:2,max:2},scala40:{min:2,max:2},ramino:{min:2,max:2},poker:{min:2,max:2},domino:{min:2,max:2},uno:{min:2,max:8},cuori:{min:4,max:4},tombola:{min:2,max:8},yahtzee:{min:2,max:6},arrabbiare:{min:2,max:4}};
 const ONLINE2={};Object.keys(N2GAMES).forEach(k=>ONLINE2[k]=1);
 function playSetup(c,s){if(!PLAY[s.id])return '';return `<div class="fld"><span>Come vuoi usarlo?</span><div class="seg"><button class="seg-btn ${c.play==='points'?'on':''}" data-action="playmode" data-v="points">📝 Solo punti</button><button class="seg-btn ${c.play!=='points'?'on':''}" data-action="playmode" data-v="play">🎮 Gioca qui</button></div></div>`}
 const pgST=(f,ms)=>{const e=pg.epoch;return setTimeout(()=>{if(e===pg.epoch)f()},ms*SPD())};
@@ -1234,6 +1256,7 @@ pg.b=Array(pg.game==='tris'?9:42).fill(-1);pg.turn=pg.first;pg.first=1-pg.first;
 const g=pg.game;
 if(g==='dama')dmInit();else if(g==='scopa'||g==='cirulla')scInit();else if(g==='scacchi')chInit();else if(g==='scala40'||g==='ramino')skInit();
 else if(g==='tombola')tbInit();else if(g==='yahtzee')ykInit();else if(g==='arrabbiare')ldInit();else if(g==='cuori')hsInit();
+else if(g==='skyjo')sjInit();
 else if(g==='briscola'||g==='tressette')bsInit();else if(g==='othello')otInit();else if(g==='uno')unInit();
 else if(g==='navale')nvInit();else if(g==='poker')pkInit();else if(g==='domino')dtInit();else if(g==='monopoli')mpInit();
 else if(g==='solitario')solInit();else if(g==='blackjack')bjInit();else if(g==='settemezzo')smInit();else if(g==='memory')mmInit();
@@ -1252,7 +1275,7 @@ function pgAI(){
 const g=pg.game;
 if(['monopoli','tombola','yahtzee','arrabbiare','solitario','blackjack','settemezzo','memory'].includes(g))return;
 if(g==='dama')return dmAI();if(g==='scopa'||g==='cirulla')return scAIgo();if(g==='scacchi')return chAI();
-if(g==='scala40'||g==='ramino')return skAI();if(g==='cuori')return hsAI();
+if(g==='scala40'||g==='ramino')return skAI();if(g==='cuori')return hsAI();if(g==='skyjo')return sjAI();
 if(g==='briscola'||g==='tressette')return bsAI();if(g==='othello')return otAI();
 if(g==='uno')return unAI();if(g==='navale')return nvAI();if(g==='poker')return pkAI();if(g==='domino')return dtAI();
 if(pg.over||pg.mode==='pvp'||pg.mode==='online'||pg.turn!==1)return;
@@ -1293,13 +1316,14 @@ if(g==='settemezzo')return smDraw();if(g==='memory')return mmDraw();
 if(g==='scacchi')return chDraw();if(g==='scala40'||g==='ramino')return skDraw();if(g==='tombola')return tbDraw();
 if(g==='othello')return otDraw();if(g==='uno')return unDraw();if(g==='navale')return nvDraw();if(g==='poker')return pkDraw();
 if(g==='yahtzee')return ykDraw();if(g==='arrabbiare')return ldDraw();if(g==='cuori')return hsDraw();if(g==='domino')return dtDraw();
+if(g==='skyjo')return sjDraw();
 if(g==='briscola'||g==='tressette')return bsDraw();if(g==='dama')return dmDraw();if(g==='scopa'||g==='cirulla')return scDraw();
 return pgDrawGrid();
 }
 function pgScoreHTML(){const m=state.match;return `<div class="pg-score ${m.names.length>2?'many':''}">${m.names.map((_,i)=>`<div class="${(pg.game==='monopoli'?(pg.mp&&pg.mp.turn===i):pg.turn===i)&&!pg.over?'on':''}"><span>${esc(pgName(i))}</span><big>${['monopoli','blackjack','settemezzo','poker'].includes(pg.game)?'€'+m.score[i]:m.score[i]}</big></div>`).join('')}</div>`}
 function pgModeSel(){
 if(pg.mode==='online'&&(net.ready||N2.started))return '';
-const only={scopa:1,cirulla:1,scala40:1,briscola:1,tressette:1,uno:1,navale:1,poker:1,domino:1,ramino:1,tombola:1,yahtzee:1,arrabbiare:1,cuori:1,monopoli:1,blackjack:1,settemezzo:1,solitario:1,memory:1};
+const only={scopa:1,cirulla:1,skyjo:1,scala40:1,briscola:1,tressette:1,uno:1,navale:1,poker:1,domino:1,ramino:1,tombola:1,yahtzee:1,arrabbiare:1,cuori:1,monopoli:1,blackjack:1,settemezzo:1,solitario:1,memory:1};
 const opts=ONLINE2[pg.game]?[['easy','🤖 Facile'],['hard','🤖 Difficile'],['online','🌐 Online']]:only[pg.game]?[['easy','🤖 Facile'],['hard','🤖 Difficile']]:[['pvp','👥 2 giocatori'],['easy','🤖 Facile'],['hard','🤖 Difficile'],['online','🌐 Online']];
 return `<select class="pg-sel" id="pgModeSel">${opts.map(([v,l])=>`<option value="${v}" ${pg.mode===v?'selected':''}>${l}</option>`).join('')}</select>`;
 }
@@ -1471,7 +1495,7 @@ N2.pub({t:'roster2',roster:N2.roster(),seats:N2.seats,started:N2.started});save(
 }else if(d.t==='emo'&&isReaction(d.e)){const s=N2.uids[d.u];if(s===undefined)return;toast((N2.names[s]||'Ospite')+': '+d.e);SFX.tap()}
 };
 N2.kick=function(){if(!N2.started||pg.over)return;const g=pg.game,t=pg.turn;if(!N2.cpu[t])return;
-if(g==='scopa'||g==='cirulla')scAIgo();else if(g==='briscola'||g==='tressette')bsAI();else if(g==='scala40'||g==='ramino')skAI();else if(g==='poker')pkAI();else if(g==='domino')dtAI();else if(g==='uno')unAI();else if(g==='cuori')hsAI();else if(g==='yahtzee')ykCPU();else if(g==='arrabbiare')ldCPU(t)};
+if(g==='scopa'||g==='cirulla')scAIgo();else if(g==='skyjo')sjAI();else if(g==='briscola'||g==='tressette')bsAI();else if(g==='scala40'||g==='ramino')skAI();else if(g==='poker')pkAI();else if(g==='domino')dtAI();else if(g==='uno')unAI();else if(g==='cuori')hsAI();else if(g==='yahtzee')ykCPU();else if(g==='arrabbiare')ldCPU(t)};
 N2.start=function(){
 if(N2.humans()<2){toast('Serve almeno un amico in stanza per giocare online');return}
 for(let i=1;i<N2.seats;i++)if(N2.cpu[i])N2.names[i]='Computer '+(i+1);
@@ -1514,6 +1538,7 @@ N2.autoMove=function(seat){
 const g=pg.game;
 if(g==='uno')unDeckBtn(seat);
 else if(g==='scopa'||g==='cirulla'){const h=pg.sc.hand[seat];if(h.length)scTap(Math.floor(Math.random()*h.length),seat)}
+else if(g==='skyjo'){sjAuto(seat)}
 else if(g==='briscola'||g==='tressette'){const h=pg.bs.hand[seat];const i=h.findIndex((c,k)=>bsLegal(seat,k));if(i>=0)bsTap(i,seat)}
 else if(g==='domino'){const h=pg.dt.hand[seat];const i=h.findIndex(t=>dtFits(t).some(Boolean));if(i>=0)dtTap(i,seat);else if(pg.dt.yard.length)dtDeckBtn(seat);else dtPass(seat)}
 else if(g==='cuori'){const h=pg.hs.hand[seat];const i=h.findIndex(c=>hsLegal(seat,c));if(i>=0)hsTap(i,seat)}
@@ -1556,6 +1581,7 @@ scopa(sh,s){const c=pg.sc;sh.t=c.table.map(x=>[x.s,x.v]);sh.tk=c.took.map(t=>t.l
 briscola(sh,s){const b=pg.bs;sh.tb=b.table.map(c=>c?[c.s,c.v]:null);sh.pts=b.took.map(t=>t.reduce((x,c)=>x+bsPts(c),0));sh.tk=b.took.map(t=>t.length);sh.tr=b.trump?[b.trump.s,b.trump.v]:null;sh.dk=b.deck.length;sh.lead=b.lead;sh.lock=b.lock;sh.lw=b.lastWin===undefined?-1:b.lastWin;sh.hide=b.hide&&b.deck.length>0;return{h:b.hand[s].map(c=>[c.s,c.v]),oc:b.hand[1-s].length}},
 tressette(sh,s){return N2_VIEW.briscola(sh,s)},
 cirulla(sh,s){return N2_VIEW.scopa(sh,s)},
+skyjo(sh,s){const j=pg.sj;sh.g=j.grid.map(gr=>gr.map(c=>c.gone?99:c.up?c.v:null));sh.dt=j.disc[j.disc.length-1];sh.dk=j.deck.length;sh.ph=j.phase;sh.en=j.ender;return{own:j.grid[s].map(c=>c.v),dr:pg.turn===s?j.drawn:null,src:pg.turn===s?j.src:null}},
 scala40(sh,s){const k=pg.sk,t=k.disc[k.disc.length-1];sh.ms=k.melds.map(m=>({t:m.type,o:m.owner,c:m.cards.map(c=>[c.id,c.s,c.r])}));sh.op=k.opened;sh.dk=k.deck.length;sh.dt=t?[t.id,t.s,t.r]:null;sh.ph=k.phase;return{h:k.hands[s].map(c=>[c.id,c.s,c.r]),oc:k.hands[1-s].length}},
 ramino(sh,s){return N2_VIEW.scala40(sh,s)},
 poker(sh,s){const p=pg.pk;sh.b=p.board.map(c=>[c.s,c.r]);sh.bet=p.bet;sh.cur=p.cur;sh.st=p.street;sh.d=p.dealer;sh.show=p.show;sh.act=p.acted;return{h:p.hole[s].map(c=>[c.s,c.r]),oh:p.show?p.hole[1-s].map(c=>[c.s,c.r]):null}},
@@ -1577,6 +1603,8 @@ scopa(sh,p,R){pg.sc={hand:[p.h.map(C_it),D(p.oc)],table:sh.t.map(C_it),took:[D(s
 briscola(sh,p,R,n,me){pg.bs={hand:[p.h.map(C_it),D(p.oc)],table:[0,1].map(j=>sh.tb[R(j)]?C_it(sh.tb[R(j)]):null),trump:sh.tr?C_it(sh.tr):null,took:[D(sh.tk[R(0)]),D(sh.tk[R(1)])],pts:[sh.pts[R(0)],sh.pts[R(1)]],deck:D(sh.dk),lead:(sh.lead-me+n)%n,lock:sh.lock,lastWin:sh.lw<0?-1:(sh.lw-me+n)%n,hide:sh.hide}},
 tressette(sh,p,R,n,me){N2_SHADOW.briscola(sh,p,R,n,me)},
 cirulla(sh,p,R,n,me){N2_SHADOW.scopa(sh,p,R,n,me)},
+skyjo(sh,p,R,n){pg.sj={n,deck:D(sh.dk),disc:[sh.dt],phase:sh.ph,drawn:p.dr,src:p.src,ender:sh.en,left:0,
+grid:Array.from({length:n},(_,j)=>sh.g[R(j)].map((v,i)=>v===99?{v:0,up:true,gone:true}:v===null?{v:j===0?p.own[i]:0,up:false,gone:false}:{v,up:true,gone:false}))}},
 scala40(sh,p,R,n,me){const own=p.h.map(C_sk),ids=own.map(c=>c.id);N2.sel=N2.sel.filter(i=>ids.includes(i));pg.sk={hands:[own,D(p.oc)],melds:sh.ms.map(m=>({type:m.t,owner:(m.o-me+n)%n,cards:m.c.map(C_sk)})),opened:[sh.op[R(0)],sh.op[R(1)]],deck:D(sh.dk),disc:sh.dt?[C_sk(sh.dt)]:[],phase:sh.ph,sel:N2.sel.slice(),turns:0}},
 ramino(sh,p,R,n,me){N2_SHADOW.scala40(sh,p,R,n,me)},
 poker(sh,p,R,n,me){pg.pk={hole:[p.h.map(C_fr),sh.show&&p.oh?p.oh.map(C_fr):D(2)],board:sh.b.map(C_fr),bet:[sh.bet[R(0)],sh.bet[R(1)]],cur:[sh.cur[R(0)],sh.cur[R(1)]],street:sh.st,dealer:(sh.d-me+n)%n,acted:[sh.act[R(0)],sh.act[R(1)]],show:sh.show,over:sh.over,deck:D(40)}},
@@ -1606,6 +1634,7 @@ render();pgDraw();
 function n2dispatch(d,seat){
 const g=pg.game,a=d.a;
 if(g==='scopa'||g==='cirulla'){if(a==='scTap')scTap(d.i,seat);else if(a==='scPick')scPick(d.i,seat)}
+else if(g==='skyjo'){if(a==='sjDeck')sjDrawCard('deck',seat);else if(a==='sjDisc')sjDrawCard('disc',seat);else if(a==='sjCell')sjCell(d.i,seat);else if(a==='sjDiscard')sjDiscard(seat)}
 else if(g==='briscola'||g==='tressette'){if(a==='bsTap')bsTap(d.i,seat)}
 else if(g==='scala40'||g==='ramino'){const keep=pg.sk.sel;
 if(a==='skDeck')skDeck(seat);else if(a==='skDisc')skDisc(seat);else if(a==='skCala'){pg.sk.sel=(d.ids||[]).slice();skCala(seat)}else if(a==='skDump'){pg.sk.sel=[d.id];skDump(seat)}else if(a==='skMeld'){pg.sk.sel=[d.id];skMeld(d.i,seat)}pg.sk.sel=keep}
@@ -1619,7 +1648,7 @@ else if(g==='arrabbiare'){if(a==='ldRoll')ldRoll(seat);else if(a==='ldPeg')ldPeg
 const t=V('app','turnTimer');if(t)N2.turnEnds=Date.now()+t*1000;
 if(N2.on&&N2.role==='host'&&N2.started)N2.queueView(true);
 }
-const N2_SEND={scopa:{scTap:1,scPick:1},cirulla:{scTap:1,scPick:1},briscola:{bsTap:1},tressette:{bsTap:1},scala40:{skDeck:1,skDisc:1,skCala:1,skDump:1,skMeld:1},ramino:{skDeck:1,skDisc:1,skCala:1,skDump:1,skMeld:1},poker:{pkAct:1},domino:{dtTap:1,dtSide:1,dtDeck:1,dtPass:1,dtDrop:1},uno:{unTap:1,unColor:1,unDeck:1,unCall:1,unSwap:1},cuori:{hsTap:1,hsPass:1},tombola:{tbPause:1},yahtzee:{ykRoll:1,ykHold:1,ykPick:1},arrabbiare:{ldRoll:1,ldPeg:1}};
+const N2_SEND={scopa:{scTap:1,scPick:1},cirulla:{scTap:1,scPick:1},skyjo:{sjDeck:1,sjDisc:1,sjCell:1,sjDiscard:1},briscola:{bsTap:1},tressette:{bsTap:1},scala40:{skDeck:1,skDisc:1,skCala:1,skDump:1,skMeld:1},ramino:{skDeck:1,skDisc:1,skCala:1,skDump:1,skMeld:1},poker:{pkAct:1},domino:{dtTap:1,dtSide:1,dtDeck:1,dtPass:1,dtDrop:1},uno:{unTap:1,unColor:1,unDeck:1,unCall:1,unSwap:1},cuori:{hsTap:1,hsPass:1},tombola:{tbPause:1},yahtzee:{ykRoll:1,ykHold:1,ykPick:1},arrabbiare:{ldRoll:1,ldPeg:1}};
 setInterval(()=>{
 if(N2.on&&N2.role==='guest'&&N2.started&&!N2.hostLeft&&Date.now()-N2.lastViewAt>5000){N2.lastViewAt=Date.now();N2.pub({t:'sync2'})}
 const t=V('app','turnTimer');
@@ -2468,6 +2497,147 @@ el.innerHTML=pgFrame(`<svg class="ldb" viewBox="0 0 320 320">${sv}</svg>
 <div class="sc-info">${can?'Tocca il dado per tirare':pg.over?'':'Tocca a '+esc(pgName(pg.turn))+' · tu sei '+['rosso','verde','blu','giallo'][L.seat[0]]}</div>`,
 can?'<button class="mini hot" data-action="ldRoll">🎲 Tira</button>':'');
 }
+
+/* SKYJO */
+function sjDeck(){const d=[];const add=(v,n)=>{for(let i=0;i<n;i++)d.push(v)};
+add(-2,5);add(-1,10);add(0,15);for(let v=1;v<=12;v++)add(v,10);
+for(let i=d.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[d[i],d[j]]=[d[j],d[i]]}return d}
+function sjInit(){
+const n=Math.min(8,Math.max(2,state.match.names.length)),deck=sjDeck();
+pg.sj={n,deck,disc:[],grid:Array.from({length:n},()=>Array.from({length:12},()=>({v:deck.pop(),up:false,gone:false}))),
+phase:'flip',drawn:null,src:null,ender:-1,left:0};
+pg.sj.disc.push(deck.pop());
+pg.turn=0;pg.msg='Scopri 2 carte della tua griglia';
+for(let p=1;p<n;p++){if(N2.on&&!N2.cpu[p])continue;sjCpuFlip(p)}
+}
+function sjCpuFlip(p){const j=pg.sj,idx=[...Array(12).keys()];
+for(let k=0;k<2;k++){const i=idx.splice(Math.floor(Math.random()*idx.length),1)[0];j.grid[p][i].up=true}}
+function sjFlipped(p){return pg.sj.grid[p].filter(c=>c.up&&!c.gone).length}
+function sjStartCheck(){
+const j=pg.sj;
+if(N2.on){for(let p=0;p<j.n;p++){if(N2.cpu[p]&&sjFlipped(p)<2)sjCpuFlip(p)}
+for(let p=0;p<j.n;p++)if(sjFlipped(p)<2)return}
+else if(sjFlipped(0)<2)return;
+let best=-1,bv=-99;
+for(let p=0;p<j.n;p++){const v=j.grid[p].filter(c=>c.up).reduce((a,c)=>a+c.v,0);if(v>bv){bv=v;best=p}}
+j.phase='draw';pg.turn=best;pg.msg=pgName(best)+' inizia (somma scoperta più alta)';
+pgDraw();sjAI();
+}
+function sjDrawCard(src,p=0){
+const j=pg.sj;if(!j||pg.over||j.phase!=='draw'||pg.turn!==p)return;
+if(src==='disc'){if(!j.disc.length)return;j.drawn=j.disc.pop();j.src='disc'}
+else{if(!j.deck.length){const top=j.disc.pop();j.deck=j.disc;j.disc=[top];
+for(let i=j.deck.length-1;i>0;i--){const k=Math.floor(Math.random()*(i+1));[j.deck[i],j.deck[k]]=[j.deck[k],j.deck[i]]}}
+j.drawn=j.deck.pop();j.src='deck'}
+j.phase='place';SFX.slide();pg.msg=pgName(p)+' ha pescato '+(src==='disc'?j.drawn:'dal mazzo');
+pgDraw();sjAI();
+}
+function sjDiscard(p=0){
+const j=pg.sj;if(!j||pg.over||j.phase!=='place'||j.src!=='deck'||pg.turn!==p)return;
+j.disc.push(j.drawn);j.drawn=null;j.phase='flipAfter';
+pg.msg=pgName(p)+' scarta e scopre una carta';pgDraw();sjAI();
+}
+function sjCell(i,p=0){
+const j=pg.sj;if(!j||pg.over)return;const cell=j.grid[p]&&j.grid[p][i];if(!cell||cell.gone)return;
+if(j.phase==='flip'){if(sjFlipped(p)>=2||cell.up)return;cell.up=true;SFX.snap();pgDraw();sjStartCheck();return}
+if(pg.turn!==p)return;
+if(j.phase==='place'){const old=cell.v;cell.v=j.drawn;cell.up=true;j.disc.push(old);j.drawn=null;
+pg.msg=pgName(p)+' scambia: dentro '+cell.v+', fuori '+old;SFX.snap();sjAfter(p);return}
+if(j.phase==='flipAfter'){if(cell.up)return;cell.up=true;
+pg.msg=pgName(p)+' scopre '+cell.v;SFX.snap();sjAfter(p)}
+}
+function sjColumns(p){
+if(!V('skyjo','colonna'))return;const j=pg.sj,g=j.grid[p];
+for(let c=0;c<4;c++){const col=[c,c+4,c+8].map(i=>g[i]);
+if(col.every(x=>x.up&&!x.gone)&&col[0].v===col[1].v&&col[1].v===col[2].v){
+col.forEach(x=>{x.gone=true;j.disc.push(x.v)});pg.msg+=' · colonna di '+col[0].v+' eliminata! 🧹';SFX.coin()}}
+}
+function sjAfter(p){
+const j=pg.sj;sjColumns(p);
+const done=j.grid[p].every(c=>c.up||c.gone);
+if(j.ender<0&&done){j.ender=p;j.left=j.n-1;pg.msg+=' · '+pgName(p)+' chiude il giro!'}
+else if(j.ender>=0&&p!==j.ender){j.left--}
+j.phase='draw';j.src=null;
+if(j.ender>=0&&j.left<=0){sjEnd();return}
+pg.turn=(p+1)%j.n;pgDraw();sjAI();
+}
+function sjScore(p){return pg.sj.grid[p].reduce((a,c)=>a+(c.gone?0:c.v),0)}
+function sjEnd(){
+const j=pg.sj;j.grid.forEach(g=>g.forEach(c=>c.up=true));
+let pts=j.grid.map((_,p)=>sjScore(p));
+const mn=Math.min(...pts);let doubled=false;
+if(V('skyjo','raddoppio')&&j.ender>=0&&pts[j.ender]>mn&&pts[j.ender]>0){pts[j.ender]*=2;doubled=true}
+pg.over=true;pg.win=pts.indexOf(Math.min(...pts));
+pg.msg='Giro finito: '+pts.map((v,p)=>pgName(p)+' '+v).join(' · ')+(doubled?' · '+pgName(j.ender)+' raddoppia!':'');
+if(pg.win===0)confetti();
+addAll(pts);pgDraw();
+if(state.match&&state.match.winner!==null){if(state.match.winner===0)confetti();pgST(closePg,3000)}
+}
+function sjBestCell(p){
+const j=pg.sj,g=j.grid[p],d=j.drawn;
+for(let c=0;c<4;c++){const col=[c,c+4,c+8];
+const up=col.filter(i=>g[i].up&&!g[i].gone);
+if(up.length===2&&g[up[0]].v===d&&g[up[1]].v===d){const t=col.find(i=>!g[i].up&&!g[i].gone);if(t!==undefined)return t}}
+let best=-1,bv=-99;
+g.forEach((c,i)=>{if(c.gone)return;const cur=c.up?c.v:5;const gain=cur-d;
+if(gain>bv){bv=gain;best=i}});
+return best;
+}
+function sjAuto(p){
+const j=pg.sj;if(!j||pg.over)return;
+if(j.phase==='flip'){const cov=j.grid[p].map((c,i)=>c.up?-1:i).filter(i=>i>=0);
+if(cov.length)sjCell(cov[Math.floor(Math.random()*cov.length)],p);return}
+if(pg.turn!==p)return;
+if(j.phase==='draw')sjDrawCard(j.disc.length&&j.disc[j.disc.length-1]<=2?'disc':'deck',p);
+else if(j.phase==='place'){const i=sjBestCell(p);if(i>=0)sjCell(i,p)}
+else if(j.phase==='flipAfter'){const cov=j.grid[p].map((c,i)=>!c.up&&!c.gone?i:-1).filter(i=>i>=0);
+if(cov.length)sjCell(cov[0],p);else sjCell(0,p)}
+}
+function sjAI(){
+const j=pg.sj;if(!j||pg.over)return;
+const p=pg.turn;
+const cpuTurn=N2.on?N2.cpu[p]:p!==0;
+if(j.phase==='flip'){if(N2.on&&j.grid.some((_,q)=>N2.cpu[q]&&sjFlipped(q)<2))pgST(()=>{sjStartCheck()},400);return}
+if(!cpuTurn)return;
+pgST(()=>{
+if(pg.over||pg.turn!==p||!document.getElementById('pg'))return;
+if(N2.on&&!N2.cpu[p])return;
+if(j.phase==='draw'){
+const top=j.disc[j.disc.length-1];
+const completes=top!==undefined&&[0,1,2,3].some(c=>{const col=[c,c+4,c+8].map(i=>j.grid[p][i]);
+return col.filter(x=>x.up&&!x.gone&&x.v===top).length===2});
+const take=top!==undefined&&(completes||top<=(pg.mode==='easy'?0:2));
+sjDrawCard(take?'disc':'deck',p);return}
+if(j.phase==='place'){
+const i=sjBestCell(p),cell=j.grid[p][i],cur=cell.up?cell.v:5;
+const worth=j.drawn<cur||j.src==='disc'||j.drawn<=0;
+if(worth||pg.mode==='easy'&&Math.random()<.3)sjCell(i,p);else sjDiscard(p);return}
+if(j.phase==='flipAfter'){sjAuto(p)}
+},650);
+}
+const sjCls=v=>v<0?'sjneg':v===0?'sjzero':v<=4?'sjlow':v<=8?'sjmid':'sjhigh';
+function sjDraw(){
+const el=document.getElementById('pg'),j=pg.sj;if(!el||!state.match||!j)return;
+const mine=!pg.over&&(j.phase==='flip'?sjFlipped(0)<2:pg.turn===0);
+const opps=j.grid.map((g,p)=>p===0?'':`<div class="sjopp ${pg.turn===p&&!pg.over?'on':''}"><b>${esc(pgName(p))} · ${g.filter(c=>c.up&&!c.gone).reduce((a,c)=>a+c.v,0)} pt visibili</b>
+<div class="sjmini">${g.map(c=>c.gone?'<i style="opacity:.2">·</i>':c.up?`<i class="${sjCls(c.v)}">${c.v}</i>`:'<i>?</i>').join('')}</div></div>`).join('');
+const top=j.disc[j.disc.length-1];
+const canDraw=mine&&j.phase==='draw';
+const piles=`<div class="sjpiles">
+<button class="sjpile deck" ${canDraw?'data-action="sjDeck"':'disabled'}>🂠<br><small>${j.deck.length}</small></button>
+<button class="sjpile ${top!==undefined?sjCls(top):''}" ${canDraw&&top!==undefined?'data-action="sjDisc"':'disabled'}>${top!==undefined?top:'—'}</button>
+${j.drawn!==null&&pg.turn===0?`<div class="sjpile ${sjCls(j.drawn)}" style="display:grid;place-items:center">${j.drawn}</div>`:''}
+</div>
+<div class="sc-info" style="color:#fff">${j.phase==='flip'?'Scopri 2 carte':canDraw?'Pesca dal mazzo o prendi lo scarto':mine&&j.phase==='place'?'Tocca una carta da scambiare':mine&&j.phase==='flipAfter'?'Tocca una carta coperta da scoprire':pg.over?'':'Tocca a '+esc(pgName(pg.turn))}</div>
+${mine&&j.phase==='place'&&j.src==='deck'?'<div class="mpacts"><button class="mini" data-action="sjDiscard">Scarta e scopri</button></div>':''}`;
+const grid=`<div class="sjgrid">${j.grid[0].map((c,i)=>{
+const tappable=mine&&!c.gone&&(j.phase==='flip'&&!c.up||j.phase==='place'||j.phase==='flipAfter'&&!c.up);
+return `<button class="sjc ${c.gone?'gone':c.up?sjCls(c.v):'cov'}" ${tappable?`data-action="sjCell" data-i="${i}"`:'disabled'}>${c.gone?'':c.up?c.v:'?'}</button>`}).join('')}</div>`;
+el.innerHTML=pgFrame(`<div class="tbl"><div class="sjopps">${opps}</div>${piles}</div>
+<div class="handbar"><span>Tuoi punti visibili <b>${j.grid[0].filter(c=>c.up&&!c.gone).reduce((a,c)=>a+c.v,0)}</b></span><span>${j.ender>=0?'🏁 Ultimo giro':''}</span></div>
+${grid}<p class="hint">Colonna di 3 uguali = eliminata · chi chiude senza il minimo raddoppia</p>${netReact()}`);
+}
+
 /* CUORI */
 function hsInit(){
 const d=skShuffle(Array.from({length:52},(_,i)=>i)).map(pkCard);
@@ -3385,6 +3555,7 @@ dama:[['🎯','Scopo','Cattura o blocca tutte le pedine avversarie.'],['🎮','M
 scacchi:[['🎯','Scopo','Scacco matto al re avversario.'],['🎮','Movimento','Pedone, torre, alfiere, cavallo, donna e re secondo le regole standard.'],['♟','Speciali','Arrocco, en passant e promozione automatica a donna.'],['🏁','Fine','Matto = vittoria; stallo o 50 mosse senza catture = patta.']],
 othello:[['🎯','Scopo','Più dischi del proprio colore a fine partita.'],['🎮','Come si gioca','Ogni mossa racchiude dischi avversari che si girano.'],['⏭','Passo','Senza mosse legali si passa automaticamente.']],
 navale:[['🎯','Scopo','Affonda tutta la flotta nemica.'],['🎮','Come si gioca','Spara su una casella: acqua, colpita o affondata.'],['🚢','Flotta','Classica 5-4-3-3-2, o rapida/mini dalle varianti.']],
+skyjo:[['🎯','Scopo','Punteggio più basso possibile: la partita finisce quando qualcuno arriva a 100, vince chi ha meno punti.'],['🃏','Turno','Pesca dal mazzo o dallo scarto e scambia con una carta della tua griglia 3×4; se peschi dal mazzo puoi anche scartarla e scoprire una carta coperta.'],['🧹','Colonna','Tre carte uguali scoperte in colonna si eliminano.'],['🏁','Chiusura','Chi scopre tutta la griglia chiude il giro: gli altri hanno un ultimo turno. Se chi chiude non ha il punteggio più basso del giro, i suoi punti raddoppiano.']],
 cirulla:[['🎯','Scopo','Prima a 51 punti: come la Scopa, ma con prese a 15, accusi e combinazioni di denari.'],['🃏','Prese','Semplice (valore uguale o somma), a 15 (la tua carta + quelle prese = 15) o d’asso: l’asso prende tutto il tavolo, salvo che ci sia già un asso. Se puoi prendere, devi prendere.'],['👊','Accusi','A ogni distribuzione: tre carte con somma sotto 10 = buona da tre (+3); tre uguali = decino (+10).'],['♦','Grande e Piccola','Fante, Cavallo e Re di denari = +5. Asso, 2, 3 di denari = +3, più 1 per ogni denaro consecutivo fino al 7.'],['🏆','Capotto','Prendere tutti e 10 i denari vince subito la partita. Se le 4 carte iniziali sommano 15 o 30, il mazziere le raccoglie con 1 o 2 scope.']],
 scopa:[['🎯','Scopo','Più punti: carte, denari, settebello, primiera e scope.'],['🎮','Come si gioca','Cala una carta: prende il valore uguale o la somma di più carte, altrimenti resta in tavola.'],['🧹','Scopa','Prendere tutto il tavolo vale 1 punto (non nell’ultima presa).'],['📊','Punteggio','Carte >20, denari >5, 7♦, primiera (7=21, 6=18, A=16…), scope.']],
 briscola:[['🎯','Scopo','Oltre 60 punti sui 120 totali.'],['🎮','Come si gioca','3 carte in mano; dopo la presa si pesca: prima chi vince.'],['🥇','Valori','A 11, 3 10, Re 4, Cavallo 3, Fante 2. Vince la briscola più alta, poi il seme di mano.']],
