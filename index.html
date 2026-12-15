@@ -843,7 +843,7 @@ const feat=[['solitario','Solitario','Klondike con drag & drop','#3a7bd5','#1b3a
 return `<div class="page">${welcomeHTML()}
 <header class="hero"><div class="hero-badge glass">${ICONS.padel}</div><div><h1>Scorely</h1><p>${savedName()?'Ciao, '+esc(savedName())+' 👋':'Carte, giochi da tavolo e segnapunti'}</p></div>
 <div class="hero-act"><button data-action="stats" title="Progressi">${ICONS.chart}</button><button data-action="settings" title="Impostazioni">${ICONS.gear}</button><button data-action="snd" class="${SND.on?'':'off'}" title="Audio">${SND.on?'🔊':'🔇'}</button></div></header>
-<div class="prof glass" data-action="stats"><div class="lvl">${lv}</div><div class="prof-t"><b>${esc(savedName()||'Ospite')} · livello ${lv}</b><div class="xpbar"><i style="width:${Math.min(100,Math.round(cur/need*100))}%"></i></div><small>${cur}/${need} XP · ${PROG.wins} vittorie · ${Object.keys(PROG.ach).length}/${ACH.length} obiettivi</small></div><div class="streak">🔥 ${PROG.streak}</div></div>
+<div class="prof glass" data-action="stats"><div class="lvl">${lv}</div><div class="prof-t"><b>${savedAvatar()?savedAvatar()+' ':''}${esc(savedName()||'Ospite')} · livello ${lv}</b><div class="xpbar"><i style="width:${Math.min(100,Math.round(cur/need*100))}%"></i></div><small>${cur}/${need} XP · ${PROG.wins} vittorie · ${Object.keys(PROG.ach).length}/${ACH.length} obiettivi</small></div><div class="streak">🔥 ${PROG.streak}</div></div>
 ${resume}
 <div class="feat">${feat.map(([id,n,d,c1,c2,e])=>`<div class="fcardb" data-action="open" data-id="${id}" style="--f1:${c1};--f2:${c2}"><span class="fi">${e}</span><b>${n}</b><small>${d}</small></div>`).join('')}</div>
 <div class="join glass"><input id="liveCode" maxlength="10" placeholder="Codice diretta" autocomplete="off" autocapitalize="characters"><button data-action="watch">📡 Guarda</button></div>
@@ -874,7 +874,7 @@ const bars=gs.map(([id,g],i)=>{const y=i*30+8,w=Math.round(g.h/mx*150),ww=Math.r
 return `<g><text x="0" y="${y+13}" font-size="11" fill="currentColor">${esc(getSport(id).name).slice(0,16)}</text><rect x="118" y="${y+3}" width="${w}" height="9" rx="4" fill="${cols[i%8]}" opacity=".45"/><rect x="118" y="${y+14}" width="${ww}" height="7" rx="3.5" fill="${cols[i%8]}"/><text x="${124+Math.max(w,ww)}" y="${y+15}" font-size="10" fill="currentColor" opacity=".8">${g.h} mani · ${g.w} vinte</text></g>`}).join('');
 return `<div class="page">
 <div class="nav"><button class="icon-btn glass" data-action="home">${ICONS.back}</button><div class="nav-title">Progressi<small>livello ${lv} · ${PROG.xp} XP</small></div><div class="spacer"></div></div>
-<div class="prof glass"><div class="lvl">${lv}</div><div class="prof-t"><b>${esc(savedName()||'Ospite')}</b><div class="xpbar"><i style="width:${Math.min(100,Math.round(cur/need*100))}%"></i></div><small>${cur}/${need} XP al livello ${lv+1}</small></div><div class="streak">🔥 ${PROG.streak}</div></div>
+<div class="prof glass"><div class="lvl">${lv}</div><div class="prof-t"><b>${savedAvatar()?savedAvatar()+' ':''}${esc(savedName()||'Ospite')}</b><div class="xpbar"><i style="width:${Math.min(100,Math.round(cur/need*100))}%"></i></div><small>${cur}/${need} XP al livello ${lv+1}</small></div><div class="streak">🔥 ${PROG.streak}</div></div>
 <div class="statgrid">
 <div class="statc glass"><b>${PROG.hands}</b><small>Mani giocate</small></div>
 <div class="statc glass"><b>${PROG.wins}</b><small>Vittorie</small></div>
@@ -1011,7 +1011,9 @@ case 'introGo':PROG.seen[pg.game]=1;progSave();sh2(null);break;
 case 'coach':coach();break;
 case 'vToggle':{const g=el.dataset.g,k=el.dataset.k;setV(g,k,!V(g,k));SFX.tap();afterVar(g,k);break}
 case 'vOpt':{const g=el.dataset.g,k=el.dataset.k;let v=el.dataset.v;v=/^-?\d+(\.\d+)?$/.test(v)?+v:v;setV(g,k,v);SFX.tap();afterVar(g,k);break}
-case 'welcomeSave':{const i=document.getElementById('welcomeName'),n=i?i.value.trim().slice(0,20):'';if(!n){toast('Scrivi un nome oppure salta');if(i)i.focus();break}try{localStorage.setItem('scorely_name',n);localStorage.removeItem('scorely_name_skip')}catch(e){}SFX.win();toast('Ciao, '+n+'! 👋');render();break}
+case 'welcomeAv':{welcomeAv=el.dataset.v;const i=document.getElementById('welcomeName'),v=i?i.value:'';render();const j=document.getElementById('welcomeName');if(j){j.value=v;j.focus()}break}
+case 'avSet':{try{localStorage.setItem('scorely_avatar',el.dataset.v)}catch(e){}SFX.tap();toast('Avatar aggiornato '+el.dataset.v);render();drawSh2();break}
+case 'welcomeSave':{const i=document.getElementById('welcomeName'),n=i?i.value.trim().slice(0,20):'';if(!n){toast('Scrivi un nome oppure salta');if(i)i.focus();break}try{localStorage.setItem('scorely_name',n);if(welcomeAv)localStorage.setItem('scorely_avatar',welcomeAv);localStorage.removeItem('scorely_name_skip')}catch(e){}SFX.win();toast('Ciao, '+n+'! 👋');render();break}
 case 'welcomeSkip':{try{localStorage.setItem('scorely_name_skip','1')}catch(e){}render();break}
 case 'nameSet':{const i=document.getElementById('setName');if(i){try{localStorage.setItem('scorely_name',i.value.trim().slice(0,20))}catch(e){}toast('Nome salvato');render();drawSh2()}break}
 case 'dmCell':dmCell(+el.dataset.i);break;
@@ -1413,11 +1415,15 @@ pg._tpKey=key;turnPop(txt,sub);
 const net={es:null,code:'',role:'',seq:0,seen:{},ready:false,conn:true,left:false};
 const ONLINE={tris:1,forza4:1,dama:1,scacchi:1,othello:1};
 const savedName=()=>{try{return (localStorage.getItem('scorely_name')||'').trim().slice(0,20)}catch(e){return ''}};
-const myName=()=>savedName()||'Ospite';
+const AVATARS=['🦊','🐺','🦁','🐯','🐼','🐸','🦉','🐙','🦄','🐲','🤖','👾','🎩','🕶️','👑','🔥','⚡','🍀','🎲','🃏'];
+const savedAvatar=()=>{try{const a=localStorage.getItem('scorely_avatar')||'';return AVATARS.includes(a)?a:''}catch(e){return ''}};
+let welcomeAv='';
+const myName=()=>{const n=savedName()||'Ospite',a=savedAvatar();return a?a+' '+n:n};
+function avatarGrid(sel,action){return `<div style="display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:8px 0 12px">${AVATARS.map(a=>`<button data-action="${action}" data-v="${a}" style="width:44px;height:44px;font-size:22px;border-radius:14px;cursor:pointer;border:2px solid ${sel===a?'var(--acc)':'var(--stroke)'};background:${sel===a?'rgba(95,224,160,.18)':'rgba(255,255,255,.06)'}">${a}</button>`).join('')}</div>`}
 const nameSkipped=()=>{try{return localStorage.getItem('scorely_name_skip')==='1'}catch(e){return false}};
 function welcomeHTML(){
 if(savedName()||nameSkipped())return '';
-return `<div class="overlay"><div class="win-card glass" style="max-width:340px"><div class="trophy">👋</div><h2>Benvenuto su Scorely</h2><p>Come ti chiami? Il nome verrà usato nelle stanze online e nei punteggi. Puoi cambiarlo quando vuoi nelle impostazioni.</p><input id="welcomeName" class="search" maxlength="20" placeholder="Il tuo nome" autocomplete="off" style="width:100%;margin:6px 0 10px;text-align:center"><button class="btn" data-action="welcomeSave">Iniziamo 🎮</button><button class="btn ghost" data-action="welcomeSkip">Salta per ora</button></div></div>`;
+return `<div class="overlay"><div class="win-card glass" style="max-width:340px"><div class="trophy">👋</div><h2>Benvenuto su Scorely</h2><p>Come ti chiami? Il nome verrà usato nelle stanze online e nei punteggi. Puoi cambiarlo quando vuoi nelle impostazioni.</p><input id="welcomeName" class="search" maxlength="20" placeholder="Il tuo nome" autocomplete="off" style="width:100%;margin:6px 0 4px;text-align:center"><p style="margin:8px 0 0">Scegli anche il tuo avatar:</p>${avatarGrid(welcomeAv,'welcomeAv')}<button class="btn" data-action="welcomeSave">Iniziamo 🎮</button><button class="btn ghost" data-action="welcomeSkip">Salta per ora</button></div></div>`;
 }
 const netBadge=()=>N2.on?N2.badge():(pg.mode!=='online'||!net.ready)?'':net.left?'⚪':net.conn===false?'🟡':'🟢';
 const turnMsg=()=>(N2.on&&N2.pending)?'⏳ Mossa inviata…':pg.msg||(pg.mode==='online'?(pg.turn===pg.me?'🟢 Tocca a te!':'⏳ Aspetta '+esc(pgName(pg.turn))+'…'):'Tocca a '+esc(pgName(pg.turn)));
@@ -3850,6 +3856,7 @@ return VDEF.app.map(v=>varRow('app',v)).join('')+
 <div class="vr"><div><b>Musica d’ambiente</b><small>Tappeto sonoro leggero durante il gioco</small></div><button class="sw ${MUS.on?'on':''}" data-action="mus"></button></div>
 <div class="vr"><div><b>Il tuo nome</b><small>Usato nelle stanze online e nei punteggi</small></div></div>
 <div class="mptr"><input id="setName" style="flex:1;width:auto;text-align:left" maxlength="20" value="${esc(savedName())}" placeholder="Il tuo nome"><button class="mini gr" data-action="nameSet">Salva</button></div>
+<div class="vr"><div><b>Il tuo avatar</b><small>Compare accanto al nome, anche online</small></div></div>${avatarGrid(savedAvatar(),'avSet')}
 <button class="btn ghost" data-action="stats">📊 Vedi progressi e obiettivi</button>
 <div class="sh2-note">Tutto viene salvato sul dispositivo: nessun account, nessun server di gioco.</div>`;
 }
