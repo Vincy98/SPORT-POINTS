@@ -840,8 +840,8 @@ let resume='';
 if(state.match&&state.match.winner===null){const s=getSport(state.match.sportId);resume=`<div class="resume glass" data-action="resume" style="--c1:${s.c1};--c2:${s.c2}"><span class="sport-icon">${EMO[s.id]||ICONS[s.icon]||ICONS.ball}</span><div class="resume-txt"><b>${esc(state.match.names[0])}${state.match.names.length>1?' vs '+esc(state.match.names[1]):''}</b><small>Partita in corso · ${esc(s.name)}</small></div><span class="resume-arrow">›</span></div>`}
 const so=state.onlSeats?Array.from({length:N2GAMES[state.onlSeats.id].max-N2GAMES[state.onlSeats.id].min+1},(_,i)=>N2GAMES[state.onlSeats.id].min+i):[];
 const feat=[['solitario','Solitario','Klondike con drag & drop','#3a7bd5','#1b3a6b','🃏'],['blackjack','Blackjack','Banco, split e raddoppio','#1f9d55','#0b4a2a','🂡'],['monopoli','Monopoli','Aste, case e scambi','#e0344a','#7a1020','🏙️'],['uno','UNO online','Fino a 8 giocatori','#d9a900','#8a5a00','🎴']];
-return `<div class="page">
-<header class="hero"><div class="hero-badge glass">${ICONS.padel}</div><div><h1>Scorely</h1><p>Carte, giochi da tavolo e segnapunti</p></div>
+return `<div class="page">${welcomeHTML()}
+<header class="hero"><div class="hero-badge glass">${ICONS.padel}</div><div><h1>Scorely</h1><p>${savedName()?'Ciao, '+esc(savedName())+' 👋':'Carte, giochi da tavolo e segnapunti'}</p></div>
 <div class="hero-act"><button data-action="stats" title="Progressi">${ICONS.chart}</button><button data-action="settings" title="Impostazioni">${ICONS.gear}</button><button data-action="snd" class="${SND.on?'':'off'}" title="Audio">${SND.on?'🔊':'🔇'}</button></div></header>
 <div class="prof glass" data-action="stats"><div class="lvl">${lv}</div><div class="prof-t"><b>${esc(savedName()||'Ospite')} · livello ${lv}</b><div class="xpbar"><i style="width:${Math.min(100,Math.round(cur/need*100))}%"></i></div><small>${cur}/${need} XP · ${PROG.wins} vittorie · ${Object.keys(PROG.ach).length}/${ACH.length} obiettivi</small></div><div class="streak">🔥 ${PROG.streak}</div></div>
 ${resume}
@@ -1011,6 +1011,8 @@ case 'introGo':PROG.seen[pg.game]=1;progSave();sh2(null);break;
 case 'coach':coach();break;
 case 'vToggle':{const g=el.dataset.g,k=el.dataset.k;setV(g,k,!V(g,k));SFX.tap();afterVar(g,k);break}
 case 'vOpt':{const g=el.dataset.g,k=el.dataset.k;let v=el.dataset.v;v=/^-?\d+(\.\d+)?$/.test(v)?+v:v;setV(g,k,v);SFX.tap();afterVar(g,k);break}
+case 'welcomeSave':{const i=document.getElementById('welcomeName'),n=i?i.value.trim().slice(0,20):'';if(!n){toast('Scrivi un nome oppure salta');if(i)i.focus();break}try{localStorage.setItem('scorely_name',n);localStorage.removeItem('scorely_name_skip')}catch(e){}SFX.win();toast('Ciao, '+n+'! 👋');render();break}
+case 'welcomeSkip':{try{localStorage.setItem('scorely_name_skip','1')}catch(e){}render();break}
 case 'nameSet':{const i=document.getElementById('setName');if(i){try{localStorage.setItem('scorely_name',i.value.trim().slice(0,20))}catch(e){}toast('Nome salvato');render();drawSh2()}break}
 case 'dmCell':dmCell(+el.dataset.i);break;
 case 'chCell':chCell(+el.dataset.i);break;
@@ -1412,6 +1414,11 @@ const net={es:null,code:'',role:'',seq:0,seen:{},ready:false,conn:true,left:fals
 const ONLINE={tris:1,forza4:1,dama:1,scacchi:1,othello:1};
 const savedName=()=>{try{return (localStorage.getItem('scorely_name')||'').trim().slice(0,20)}catch(e){return ''}};
 const myName=()=>savedName()||'Ospite';
+const nameSkipped=()=>{try{return localStorage.getItem('scorely_name_skip')==='1'}catch(e){return false}};
+function welcomeHTML(){
+if(savedName()||nameSkipped())return '';
+return `<div class="overlay"><div class="win-card glass" style="max-width:340px"><div class="trophy">👋</div><h2>Benvenuto su Scorely</h2><p>Come ti chiami? Il nome verrà usato nelle stanze online e nei punteggi. Puoi cambiarlo quando vuoi nelle impostazioni.</p><input id="welcomeName" class="search" maxlength="20" placeholder="Il tuo nome" autocomplete="off" style="width:100%;margin:6px 0 10px;text-align:center"><button class="btn" data-action="welcomeSave">Iniziamo 🎮</button><button class="btn ghost" data-action="welcomeSkip">Salta per ora</button></div></div>`;
+}
 const netBadge=()=>N2.on?N2.badge():(pg.mode!=='online'||!net.ready)?'':net.left?'⚪':net.conn===false?'🟡':'🟢';
 const turnMsg=()=>(N2.on&&N2.pending)?'⏳ Mossa inviata…':pg.msg||(pg.mode==='online'?(pg.turn===pg.me?'🟢 Tocca a te!':'⏳ Aspetta '+esc(pgName(pg.turn))+'…'):'Tocca a '+esc(pgName(pg.turn)));
 const netReact=()=>(pg.mode==='online'&&(net.ready||(N2.on&&N2.started))&&!net.left&&!N2.hostLeft)?'<div class="sk-b">'+['👍','😂','😮','🔥','🤝'].map(e=>`<button class="seg-btn" data-action="react" data-v="${e}">${e}</button>`).join('')+'</div>':'';
@@ -4059,6 +4066,8 @@ else if(k==='z'||k==='u')undoMatch();
 else if(k==='h')coach();
 });
 applyOpts();load();render();
+setTimeout(()=>{const w=document.getElementById('welcomeName');if(w)w.focus()},350);
+document.addEventListener('keydown',e=>{if(e.target&&e.target.id==='welcomeName'&&e.key==='Enter'){const b=document.querySelector('[data-action="welcomeSave"]');if(b)b.click()}});
 const _lv=/#live=([A-Za-z0-9]{6,10})/.exec(location.hash);if(_lv)joinWatch(_lv[1]);
 const _rm=/#room=([A-Za-z0-9]{6,10})/.exec(location.hash);if(_rm)netJoin(_rm[1]);
 </script>
