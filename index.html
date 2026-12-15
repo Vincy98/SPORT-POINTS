@@ -2,11 +2,16 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#04180f">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="description" content="Scorely: segnapunti sport, carte online, solitario, blackjack, Monopoli. Liquid Glass.">
+<meta name="description" content="Scorely: segnapunti sport, carte online, solitario, blackjack, Monopoli. Funziona anche offline.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Scorely">
 <title>Scorely — Carte, Giochi &amp; Segnapunti</title>
 <style>
 *,*::before,*::after{box-sizing:border-box}
@@ -4056,6 +4061,21 @@ else if(k==='h')coach();
 applyOpts();load();render();
 const _lv=/#live=([A-Za-z0-9]{6,10})/.exec(location.hash);if(_lv)joinWatch(_lv[1]);
 const _rm=/#room=([A-Za-z0-9]{6,10})/.exec(location.hash);if(_rm)netJoin(_rm[1]);
+</script>
+<script>
+if('serviceWorker' in navigator){
+window.addEventListener('load',()=>{
+navigator.serviceWorker.register('sw.js').then(reg=>{
+reg.addEventListener('updatefound',()=>{
+const sw=reg.installing;if(!sw)return;
+sw.addEventListener('statechange',()=>{
+if(sw.state==='installed'&&navigator.serviceWorker.controller&&typeof toast==='function')
+toast('✨ Nuova versione di Scorely pronta: ricarica la pagina');
+});
+});
+}).catch(()=>{});
+});
+}
 </script>
 </body>
 </html>
