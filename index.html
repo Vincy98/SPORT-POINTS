@@ -1224,7 +1224,7 @@ musStart();
 }
 function closePg(){pg.epoch=(pg.epoch||0)+1;clearInterval(pg.tmr);cfCancel();slCancel();sh2(null);const el=document.getElementById('pg');if(el)el.remove();closeNet();N2.close()}
 function pgNew(){
-pg.epoch=(pg.epoch||0)+1;pg.over=false;pg.msg='';pg.last=-1;pg.handId=(pg.handId||0)+1;pg._tpKey=null;pg._aw=false;pg.win=undefined;pg.hints=0;
+pg.epoch=(pg.epoch||0)+1;pg.over=false;pg.msg='';pg.last=-1;pg.handId=(pg.handId||0)+1;pg._tpKey=null;pg._tpMine=undefined;pg._aw=false;pg.win=undefined;pg.hints=0;
 if(N2.on&&!N2.started){pgDraw();return}
 pg.b=Array(pg.game==='tris'?9:42).fill(-1);pg.turn=pg.first;pg.first=1-pg.first;
 const g=pg.game;
@@ -1336,12 +1336,20 @@ setTimeout(()=>{d.classList.add('out');setTimeout(()=>d.remove(),320)},gold?2300
 }
 function pgTurnWatch(){
 if(!V('app','turnPop')||!document.getElementById('pg'))return;
-if(N2.on&&!N2.started)return;
+/* Niente avviso mentre si crea la stanza o si aspettano gli invitati:
+   la partita online non è ancora iniziata. */
+if(N2.prep||(N2.on&&!N2.started))return;
+if(pg.mode==='online'&&!N2.on&&!net.ready)return;
 let mine=false,key='',txt='È il tuo turno!',sub=getSport(pg.game).name;
 if(pg.game==='monopoli'){const M=pg.mp;if(!M||M.winner!==null)return;const p=M.p[M.turn];mine=!p.ai&&M.phase!=='auction';key='mp'+M.turn+'_'+M.tc+'_'+M.phase;txt=M.p.filter(x=>!x.ai&&!x.out).length>1?('Turno di '+p.name):'È il tuo turno!';sub='Monopoli · '+(p.jail>0?'sei in prigione':'tira i dadi')}
-else{if(pg.over)return;mine=pg.mode==='pvp'?true:pg.turn===0;key=pg.game+pg.turn+'_'+pg.handId;txt=pg.mode==='pvp'?('Turno di '+pgName(pg.turn)):'È il tuo turno!'}
-if(!mine){pg._tpKey=null;return}
-if(pg._tpKey===key)return;pg._tpKey=key;turnPop(txt,sub);
+else{if(pg.over)return;mine=pg.mode==='pvp'?true:(pg.mode==='online'?pg.turn===pg.me:pg.turn===0);key=pg.game+pg.turn+'_'+pg.handId;txt=pg.mode==='pvp'?('Turno di '+pgName(pg.turn)):'È il tuo turno!'}
+if(!mine){pg._tpKey=null;pg._tpMine=false;return}
+/* L'avviso scatta solo quando il turno *torna* a te, non all'apertura
+   del gioco o all'inizio della mano, quando sei già lì a guardare. */
+const firstLook=pg._tpMine===undefined;
+pg._tpMine=true;
+if(firstLook||pg._tpKey===key){pg._tpKey=key;return}
+pg._tpKey=key;turnPop(txt,sub);
 }
 /* ONLINE 2P */
 const net={es:null,code:'',role:'',seq:0,seen:{},ready:false,conn:true,left:false};
@@ -1519,7 +1527,7 @@ if(!force&&j===N2.lastHash)return;N2.lastHash=j;
 const body=JSON.stringify({t:'v2',sh:v.sh,p:v.p});
 if(body.length<=3800)fetch(NTFY+'scorelyms-'+N2.code,{method:'POST',body}).catch(()=>{});
 else Object.keys(v.p).forEach(s=>{fetch(NTFY+'scorelyms-'+N2.code,{method:'POST',body:JSON.stringify({t:'v2',sh:v.sh,one:+s,v:v.p[s]})}).catch(()=>{})});
-const m=state.match;if(N2.prevTurnH!==pg.turn){N2.prevTurnH=pg.turn;if(pg.turn===0&&!pg.over)SFX.turn()}
+const m=state.match;if(N2.prevTurnH!==pg.turn){const firstTurn=N2.prevTurnH===-1;N2.prevTurnH=pg.turn;if(!firstTurn&&pg.turn===0&&!pg.over)SFX.turn()}
 if(m.score[0]>N2.prevScH)SFX.coin();N2.prevScH=m.score[0];
 },220);
 };
@@ -1582,7 +1590,7 @@ pg.turn=(sh.turn-me+n)%n;pg.over=sh.over;pg.msg=sh.msg||'';pg.me=0;pg.mode='onli
 N2.turnEnds=sh.te||0;
 N2_SHADOW[g](sh,priv,R,n,me);
 N2.gotView=true;N2.lastViewAt=Date.now();N2.pending=false;clearTimeout(N2.ptmo);
-if(sh.turn===me&&pt!==me&&!sh.over)SFX.turn();
+if(pt!==-1&&sh.turn===me&&pt!==me&&!sh.over)SFX.turn();
 if(m.score[0]>ps)SFX.coin();
 N2.prevTurn=sh.turn;N2.prevSc=m.score[0];
 if(sh.win!==null&&sh.win!==undefined&&!N2.ended){N2.ended=true;pg.win=(sh.win-me+n)%n;pg._aw=false;if(pg.win===0)confetti();pgST(()=>{closePg();render()},2600)}
