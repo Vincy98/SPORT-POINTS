@@ -1049,11 +1049,12 @@ case 'skAuto':{const sk=pg.sk;if(!sk||pg.turn!==0)break;const pl=skPlan(sk.hands
 case 'cfSort':{const g=el.dataset.g||pg.game;delete CF.ord[cfKey(g)];cfSave();SFX.slide();pgDraw();toast('Ordine naturale ripristinato');break}
 case 'bsTap':bsTap(+el.dataset.i);break;
 case 'otCell':otCell(+el.dataset.i);break;
-case 'unTap':unTap(+el.dataset.i);break;
-case 'unDeck':unDeckBtn();break;
-case 'unColor':unColor(+el.dataset.i);break;
-case 'unCall':unCall();break;
-case 'unSwap':unSwapPick(+el.dataset.i);break;
+case 'unTap':unTap(+el.dataset.i,pg.mode==='pvp'?pg.turn:0);break;
+case 'unDeck':unDeckBtn(pg.mode==='pvp'?pg.turn:0);break;
+case 'unColor':unColor(+el.dataset.i,pg.un&&pg.un.ask?pg.un.ask.p:0);break;
+case 'unCall':unCall(el.dataset.i===undefined?0:+el.dataset.i);break;
+case 'unReveal':pg.unCover=false;SFX.tap();pgDraw();break;
+case 'unSwap':unSwapPick(+el.dataset.i,pg.un&&pg.un.swap!==null?pg.un.swap:0);break;
 case 'hsPass':hsPassConfirm();break;
 case 'nvCell':nvCell(+el.dataset.i);break;
 case 'dtTap':dtTap(+el.dataset.i);break;
@@ -1377,7 +1378,7 @@ function pgScoreHTML(){const m=state.match;return `<div class="pg-score ${m.name
 function pgModeSel(){
 if(pg.mode==='online'&&(net.ready||N2.started))return '';
 const only={scopa:1,cirulla:1,scopone:1,scopone:1,backgammon:1,skyjo:1,scala40:1,briscola:1,tressette:1,uno:1,navale:1,poker:1,domino:1,ramino:1,tombola:1,yahtzee:1,arrabbiare:1,cuori:1,monopoli:1,blackjack:1,settemezzo:1,solitario:1,memory:1};
-const opts=ONLINE2[pg.game]?[['easy','🤖 Facile'],['hard','🤖 Difficile'],['online','🌐 Online']]:only[pg.game]?[['easy','🤖 Facile'],['hard','🤖 Difficile']]:[['pvp','👥 2 giocatori'],['easy','🤖 Facile'],['hard','🤖 Difficile'],['online','🌐 Online']];
+const opts=pg.game==='uno'?[['pvp','👥 2 giocatori'],['easy','🤖 Facile'],['hard','🤖 Difficile'],['online','🌐 Online']]:ONLINE2[pg.game]?[['easy','🤖 Facile'],['hard','🤖 Difficile'],['online','🌐 Online']]:only[pg.game]?[['easy','🤖 Facile'],['hard','🤖 Difficile']]:[['pvp','👥 2 giocatori'],['easy','🤖 Facile'],['hard','🤖 Difficile'],['online','🌐 Online']];
 return `<select class="pg-sel" id="pgModeSel">${opts.map(([v,l])=>`<option value="${v}" ${pg.mode===v?'selected':''}>${l}</option>`).join('')}</select>`;
 }
 function pgTimerHTML(){
@@ -1680,7 +1681,7 @@ scala40(sh,p,R,n,me){const own=p.h.map(C_sk),ids=own.map(c=>c.id);N2.sel=N2.sel.
 ramino(sh,p,R,n,me){N2_SHADOW.scala40(sh,p,R,n,me)},
 poker(sh,p,R,n,me){pg.pk={hole:[p.h.map(C_fr),sh.show&&p.oh?p.oh.map(C_fr):D(2)],board:sh.b.map(C_fr),bet:[sh.bet[R(0)],sh.bet[R(1)]],cur:[sh.cur[R(0)],sh.cur[R(1)]],street:sh.st,dealer:(sh.d-me+n)%n,acted:[sh.act[R(0)],sh.act[R(1)]],show:sh.show,over:sh.over,deck:D(40)}},
 domino(sh,p){pg.dt={hand:[p.h.map(C_dt),D(p.oc)],chain:sh.ch.map(C_dt),yard:D(sh.y),passes:sh.ps,pend:p.pend!==null&&p.pend!==undefined?{hi:p.pend,p:0}:null}},
-uno(sh,p,R,n){pg.un={hand:Array.from({length:n},(_,j)=>j===0?p.h.map(C_un):D(sh.oc[R(j)])),deck:D(sh.dk),disc:[C_un(sh.top)],color:sh.col,dir:sh.dir,stack:sh.st||0,stackType:sh.stt||0,unoPending:sh.call,ask:p.ask!==null&&p.ask!==undefined?{hi:p.ask,p:0}:null,swap:p.swap?0:null}},
+uno(sh,p,R,n,me){pg.un={hand:Array.from({length:n},(_,j)=>j===0?p.h.map(C_un):D(sh.oc[R(j)])),deck:D(sh.dk),disc:[C_un(sh.top)],color:sh.col,dir:sh.dir,stack:sh.st||0,stackType:sh.stt||0,unoPending:sh.call<0?-1:(sh.call-me+n)%n,ask:p.ask!==null&&p.ask!==undefined?{hi:p.ask,p:0}:null,swap:p.swap?0:null}},
 cuori(sh,p,R,n,me){pg.hs={hand:Array.from({length:n},(_,j)=>j===0?p.h.map(C_fr):D(p.oc[R(j)])),table:Array.from({length:n},(_,j)=>sh.tb[R(j)]?C_fr(sh.tb[R(j)]):null),lead:(sh.ld-me+n)%n,took:Array.from({length:n},(_,j)=>sh.tk[R(j)].map(C_fr)),broken:sh.br,trick:sh.tr,lock:sh.lock,passPhase:sh.pass,passSel:N2.sel.slice()}},
 tombola(sh,p,R,n){pg.tb={drawn:sh.dr,cards:Array.from({length:n},(_,j)=>j===0?p.cards.map(c=>c.map(r=>r.map(x=>x===0?undefined:x))):null),won:sh.won,best:Array.from({length:n},(_,j)=>sh.best[R(j)]),paused:sh.paused,bag:D(90-sh.dr.length)}},
 yahtzee(sh,p,R,n){pg.yk={dice:sh.dice,held:sh.held,rolls:sh.rolls,sheet:Array.from({length:n},(_,j)=>sh.sheet[R(j)]),roll:false}},
@@ -1712,7 +1713,7 @@ else if(g==='scala40'||g==='ramino'){const keep=pg.sk.sel;
 if(a==='skDeck')skDeck(seat);else if(a==='skDisc')skDisc(seat);else if(a==='skCala'){pg.sk.sel=(d.ids||[]).slice();skCala(seat)}else if(a==='skDump'){pg.sk.sel=[d.id];skDump(seat)}else if(a==='skMeld'){pg.sk.sel=[d.id];skMeld(d.i,seat)}pg.sk.sel=keep}
 else if(g==='poker'){if(a==='pkAct')pkAct(seat,d.v)}
 else if(g==='domino'){if(a==='dtTap')dtTap(d.i,seat);else if(a==='dtSide')dtSide(d.v,seat);else if(a==='dtDeck')dtDeckBtn(seat);else if(a==='dtPass')dtPass(seat);else if(a==='dtDrop'){dtTap(d.i,seat);if(pg.dt&&pg.dt.pend&&pg.dt.pend.p===seat)dtSide(d.v,seat)}}
-else if(g==='uno'){if(a==='unTap')unTap(d.i,seat);else if(a==='unColor')unColor(d.i,seat);else if(a==='unDeck')unDeckBtn(seat);else if(a==='unCall')unCall(seat);else if(a==='unSwap')unSwapPick(d.i,seat)}
+else if(g==='uno'){if(a==='unTap')unTap(d.i,seat);else if(a==='unColor')unColor(d.i,seat);else if(a==='unDeck')unDeckBtn(seat);else if(a==='unCall')unCall(seat);else if(a==='unSwap')unSwapPick((seat+d.i)%pg.un.hand.length,seat)}
 else if(g==='cuori'){if(a==='hsTap')hsTap(d.i,seat);else if(a==='hsPass')hsPassConfirm(seat)}
 else if(g==='tombola'){if(a==='tbPause'&&pg.tb){pg.tb.paused=!pg.tb.paused;pgDraw()}}
 else if(g==='yahtzee'){if(a==='ykRoll')ykRoll(seat);else if(a==='ykHold')ykHold(d.i,seat);else if(a==='ykPick')ykPick(d.v,seat)}
@@ -2208,13 +2209,16 @@ d.forEach(x=>{x.id='u'+(id++)});skShuffle(d);
 const nc=V('uno','start'),hand=Array.from({length:n},()=>d.splice(0,nc));let top=d.shift();
 while(top.v>=13){d.push(top);skShuffle(d);top=d.shift()}
 pg.un={deck:d,disc:[top],hand,color:top.c,ask:null,dir:1,stack:0,stackType:0,unoPending:-1,swap:null};
-hand.forEach(h=>h.sort((a,b)=>a.c-b.c||a.v-b.v));pg.turn=0;
+hand.forEach(h=>h.sort((a,b)=>a.c-b.c||a.v-b.v));
+/* Locale a 2+: parte a turno alternato (pg.turn è già impostato da pgNew);
+   contro computer/online parte sempre il giocatore 1. */
+pg.turn=pg.mode==='pvp'?Math.min(pg.turn||0,n-1):0;pg.unCover=pg.mode==='pvp'&&pg.turn!==0;
 }
 const unOk=c=>{const u=pg.un,t=u.disc[u.disc.length-1];if(u.stack>0)return c.v===(u.stackType===2?12:14);return c.c===4||c.c===u.color||c.v===t.v};
 const unJump=c=>{const u=pg.un,t=u.disc[u.disc.length-1];return V('uno','jump')&&u.stack===0&&c.c===t.c&&c.v===t.v&&c.c<4};
 function unTake(p,n){const u=pg.un;for(let k=0;k<n;k++){if(!u.deck.length){const t=u.disc.pop();u.deck=skShuffle(u.disc);u.disc=[t]}if(!u.deck.length)break;u.hand[p].push(u.deck.shift())}u.hand[p].sort((a,b)=>a.c-b.c||a.v-b.v)}
 function unCall(p=0){const u=pg.un;if(!u||u.unoPending!==p)return;u.unoPending=-1;pg.msg=pgName(p)+' dichiara UNO!';SFX.coin();pgDraw()}
-function unSwapPick(i,p=0){const u=pg.un;if(!u||u.swap!==p)return;const t=u.hand[p];u.hand[p]=u.hand[i];u.hand[i]=t;u.swap=null;pg.msg=pgName(p)+' scambia la mano con '+pgName(i);pg.turn=unNext(p,1);pgDraw();unAI()}
+function unSwapPick(i,p=0){const u=pg.un;if(!u||u.swap!==p)return;const t=u.hand[p];u.hand[p]=u.hand[i];u.hand[i]=t;u.swap=null;pg.msg=pgName(p)+' scambia la mano con '+pgName(i);pg.turn=unNext(p,1);if(pg.mode==='pvp'&&pg.turn!==p)pg.unCover=true;pgDraw();unAI()}
 function unPlay(p,hi,color){
 const u=pg.un,card=u.hand[p].splice(hi,1)[0],n=u.hand.length;let skip=false;
 u.disc.push(card);u.color=card.c===4?color:card.c;
@@ -2226,16 +2230,16 @@ if(card.v===12){if(stack){u.stack+=2;u.stackType=2;msg+=' · accumulo '+u.stack}
 if(card.v===14){if(stack){u.stack+=4;u.stackType=4;msg+=' · accumulo '+u.stack}else{const v=unNext(p,1);unTake(v,4);skip=true;msg+=` · ${pgName(v)} pesca 4`}}
 if(V('uno','seven0')&&card.v===7){
 const others=pgPlayers().filter(i=>i!==p);
-if(u.hand[p].length&&others.length){const human=N2.on?!N2.cpu[p]:p===0;
+if(u.hand[p].length&&others.length){const human=pg.mode==='pvp'?true:(N2.on?!N2.cpu[p]:p===0);
 if(human){u.swap=p;pg.msg=msg+' · scegli con chi scambiare la mano';pgDraw();return}
 const t=others.sort((a,b)=>u.hand[a].length-u.hand[b].length)[0],tmp=u.hand[p];u.hand[p]=u.hand[t];u.hand[t]=tmp;msg+=' · scambio con '+pgName(t)}}
 if(V('uno','seven0')&&card.v===0){const H=u.hand;if(u.dir>0)H.unshift(H.pop());else H.push(H.shift());msg+=' · tutte le mani ruotano'}
 pg.msg=msg;if(p>0)pg.fx={from:'opp'};SFX.snap();
 if(!u.hand[p].length){unEnd(p);return}
-if(V('uno','unoCall')&&u.hand[p].length===1){const human=N2.on?!N2.cpu[p]:p===0;
+if(V('uno','unoCall')&&u.hand[p].length===1){const human=pg.mode==='pvp'?true:(N2.on?!N2.cpu[p]:p===0);
 if(human){u.unoPending=p;pgST(()=>{if(pg.un&&pg.un.unoPending===p&&pg.un.hand[p].length===1){unTake(p,2);pg.un.unoPending=-1;pg.msg=pgName(p)+' non ha detto UNO: +2 carte';SFX.bad();pgDraw()}},3200)}
 else msg+=' · UNO!'}
-pg.turn=unNext(p,skip?2:1);pgDraw();unAI();
+pg.turn=unNext(p,skip?2:1);if(pg.mode==='pvp'&&pg.turn!==p)pg.unCover=true;pgDraw();unAI();
 }
 function unTap(hi,p=0){
 const u=pg.un;if(pg.over||u.ask||u.swap!==null)return;
@@ -2248,13 +2252,13 @@ unPlay(p,hi);
 function unColor(col,p=0){const u=pg.un;if(!u.ask||u.ask.p!==p)return;const hi=u.ask.hi;u.ask=null;unPlay(p,hi,col)}
 function unDeckBtn(p=0){
 const u=pg.un;if(pg.over||pg.turn!==p||u.ask||u.swap!==null)return;
-if(u.stack>0){const n=u.stack;unTake(p,n);u.stack=0;u.stackType=0;pg.msg=pgName(p)+' pesca '+n+' carte';pg.turn=unNext(p,1);SFX.pick();pgDraw();unAI();return}
+if(u.stack>0){const n=u.stack;unTake(p,n);u.stack=0;u.stackType=0;pg.msg=pgName(p)+' pesca '+n+' carte';pg.turn=unNext(p,1);if(pg.mode==='pvp'&&pg.turn!==p)pg.unCover=true;SFX.pick();pgDraw();unAI();return}
 if(u.hand[p].some(unOk)){pg.msg=pgName(p)+': hai già una carta giocabile';pgDraw();return}
 let drew=0;const max=V('uno','drawMatch')?5:1;
 do{unTake(p,1);drew++}while(drew<max&&!u.hand[p].some(unOk));
 SFX.pick();
 if(u.hand[p].some(unOk)){pg.msg=pgName(p)+' ha pescato: può giocare';pgDraw();return}
-pg.msg=pgName(p)+' pesca e passa';pg.turn=unNext(p,1);pgDraw();unAI();
+pg.msg=pgName(p)+' pesca e passa';pg.turn=unNext(p,1);if(pg.mode==='pvp'&&pg.turn!==p)pg.unCover=true;pgDraw();unAI();
 }
 function unEnd(w){const u=pg.un,pts=u.hand.reduce((a,h,i)=>i===w?a:a+h.reduce((x,c)=>x+unVal(c),0),0),arr=u.hand.map(()=>0);
 arr[w]=pts;pg.over=true;pg.win=w;if(w===0)unlock('uno');pg.msg=`${pgName(w)} vince la mano: +${pts} punti`;if(w===0)confetti();
@@ -2266,7 +2270,7 @@ const plain=ok.filter(i=>h[i].c<4),pool=plain.length?plain:ok;
 return pool.sort((a,b)=>unVal(h[b])-unVal(h[a]))[0];
 }
 function unAI(){
-if(pg.over||pg.turn===0)return;if(N2.on&&!N2.cpu[pg.turn])return;
+if(pg.over||pg.mode==='pvp'||pg.turn===0)return;if(N2.on&&!N2.cpu[pg.turn])return;
 pgST(()=>{
 const p=pg.turn;if(pg.over||p===0||!document.getElementById('pg'))return;if(N2.on&&!N2.cpu[p])return;
 const u=pg.un;if(u.swap===p){const o=pgPlayers().filter(i=>i!==p).sort((a,b)=>u.hand[a].length-u.hand[b].length)[0];unSwapPick(o,p);return}
@@ -2282,18 +2286,20 @@ unPlay(p,hi,cnt.indexOf(Math.max(...cnt)));
 }
 function unDraw(){
 const el=document.getElementById('pg'),u=pg.un;if(!el||!state.match||!u)return;
-const top=u.disc[u.disc.length-1],mine=pg.turn===0&&!pg.over;
+const pvp=pg.mode==='pvp',cur=pvp?pg.turn:0;
+const top=u.disc[u.disc.length-1],mine=!pg.over&&(pvp||pg.turn===0);
 const unoCard=c=>`<div class="ucard" style="--uc:${c.c<4?UC[c.c]:'#1b1b1b'}"><span class="uo">${unLbl(c)}</span></div>`;
-const cards=u.hand[0].map((c,i)=>({k:c.id,i,html:unoCard(c),play:(mine&&!u.ask&&u.swap===null&&unOk(c))||(!mine&&unJump(c)),label:unLbl(c)+' '+(c.c<4?UCN[c.c]:'jolly')}));
-const opps=pgPlayers().slice(1).map(i=>({name:pgName(i),n:u.hand[i].length,turn:pg.turn===i&&!pg.over,tag:u.hand[i].length===1?'UNO!':''}));
-const extra=u.unoPending===0?'<button class="mini hot" data-action="unCall">📣 UNO!</button>':'';
+const cards=u.hand[cur].map((c,i)=>({k:c.id,i,html:unoCard(c),play:(mine&&!u.ask&&u.swap===null&&unOk(c))||(!mine&&unJump(c)),label:unLbl(c)+' '+(c.c<4?UCN[c.c]:'jolly')}));
+const opps=pgPlayers().filter(i=>i!==cur).map(i=>({name:pgName(i),n:u.hand[i].length,turn:pg.turn===i&&!pg.over,tag:u.hand[i].length===1?'UNO!':''}));
+const extra=u.unoPending>=0&&(pvp||u.unoPending===0)?`<button class="mini hot" data-action="unCall" data-i="${u.unoPending}">📣 UNO!</button>`:'';
+if(pvp&&pg.unCover&&!pg.over){el.innerHTML=pgFrame(`<div class="tbl" style="text-align:center;padding:34px 16px"><div style="font-size:52px">🎴</div><div class="sc-info" style="color:#fff;font-size:18px">Tocca a <b>${esc(pgName(cur))}</b></div><p class="hint">Passa il telefono, poi premi il tasto per vedere le tue carte</p><button class="cta" data-action="unReveal">👀 Sono ${esc(pgName(cur))}, mostra le carte</button></div>`,extra);return}
 el.innerHTML=pgFrame(`<div class="tbl">${oppHTML(opps)}
 <div class="tblcards"><button class="uc big back" data-deck ${mine&&!u.ask&&u.swap===null?'data-action="unDeck"':'disabled'}>UNO</button><div class="tc" data-cid="${top.id}" style="width:62px;height:92px">${unoCard(top)}</div></div>
 <div class="sc-info" style="color:#fff">Colore <b style="color:${UC[u.color]}">${UCN[u.color].toUpperCase()}</b> · giro ${u.dir>0?'↻':'↺'} · mazzo ${u.deck.length}${u.stack>0?' · <b style="color:#ffd166">accumulo +'+u.stack+'</b>':''}</div>
 ${dzHTML('play','⬇ Rilascia per giocare')}</div>
-${u.ask&&u.ask.p===0?`<div class="sk-b"><span class="sc-info">Scegli il colore</span>${UC.map((c,i)=>`<button class="uc" style="background:${c}" data-action="unColor" data-i="${i}">${UCN[i][0].toUpperCase()}</button>`).join('')}</div>`:''}
-${u.swap===0?`<div class="sk-b"><span class="sc-info">Scambia la mano con:</span>${pgPlayers().filter(i=>i!==0).map(i=>`<button class="seg-btn" data-action="unSwap" data-i="${i}">${esc(pgName(i))} (${u.hand[i].length})</button>`).join('')}</div>`:''}
-<div class="handbar"><span>${u.hand[0].length===1?'<b style="color:#ffd166">Hai UNO!</b>':'Le tue carte: <b>'+u.hand[0].length+'</b>'}</span><button class="mini" data-action="cfSort" data-g="uno">↕ Ordina</button></div>
+${u.ask&&u.ask.p===cur?`<div class="sk-b"><span class="sc-info">Scegli il colore</span>${UC.map((c,i)=>`<button class="uc" style="background:${c}" data-action="unColor" data-i="${i}">${UCN[i][0].toUpperCase()}</button>`).join('')}</div>`:''}
+${u.swap===cur?`<div class="sk-b"><span class="sc-info">Scambia la mano con:</span>${pgPlayers().filter(i=>i!==cur).map(i=>`<button class="seg-btn" data-action="unSwap" data-i="${pvp?i:i-cur}">${esc(pgName(i))} (${u.hand[i].length})</button>`).join('')}</div>`:''}
+<div class="handbar"><span>${u.hand[cur].length===1?'<b style="color:#ffd166">Hai UNO!</b>':(pvp?esc(pgName(cur))+': ':'Le tue carte: ')+'<b>'+u.hand[cur].length+'</b>'}</span><button class="mini" data-action="cfSort" data-g="uno">↕ Ordina</button></div>
 ${fanHTML('uno',cards)}<p class="hint">Trascina sul tavolo per giocare · riordina i colori trascinando in orizzontale</p>`,extra);
 }
 /* DOMINO */
@@ -3683,7 +3689,7 @@ return `<div class="fan ${opt.tiles?'tiles':''}" data-g="${g}" style="--cw:${m.c
 function cfInit(){document.querySelectorAll('#pg .fan').forEach(f=>{const c=[...f.querySelectorAll('.fcard')];f._cf={n:c.length,m:cfMetrics(c.length,f.classList.contains('tiles')),cards:c}})}
 function cfRelayout(f){const st=f._cf;if(!st)return;st.cards.forEach((el,j)=>{const p=cfPos(j,st.n,st.m);el.style.setProperty('--x',p.x.toFixed(1)+'px');el.style.setProperty('--y',p.y.toFixed(1)+'px');el.style.setProperty('--a',p.a.toFixed(2)+'deg');el.style.setProperty('--z',j+1);el.dataset.j=j})}
 function cfPersist(f,g){const st=f._cf;if(!st)return;CF.ord[cfKey(g)]=st.cards.map(el=>String(el.dataset.k));cfSave()}
-const CF_LOCAL={scTap:d=>scTap(d.i),scPick:d=>scPick(d.i),bsTap:d=>bsTap(d.i),hsTap:d=>hsTap(d.i),unTap:d=>unTap(d.i),dtTap:d=>dtTap(d.i),dtSide:d=>dtSide(d.v),skCala:d=>{if(d.ids)pg.sk.sel=d.ids.slice();skCala()},skDump:d=>{if(d.id!==undefined)pg.sk.sel=[d.id];skDump()}};
+const CF_LOCAL={scTap:d=>scTap(d.i),scPick:d=>scPick(d.i),bsTap:d=>bsTap(d.i),hsTap:d=>hsTap(d.i),unTap:d=>unTap(d.i,pg.mode==='pvp'?pg.turn:0),dtTap:d=>dtTap(d.i),dtSide:d=>dtSide(d.v),skCala:d=>{if(d.ids)pg.sk.sel=d.ids.slice();skCala()},skDump:d=>{if(d.id!==undefined)pg.sk.sel=[d.id];skDump()}};
 function cfSend(a,ds){ds=ds||{};if(N2.on&&N2.role==='guest'){if(N2_SEND[pg.game]&&N2_SEND[pg.game][a])N2.sendAct(a,ds);return}if(CF_LOCAL[a])CF_LOCAL[a](ds)}
 function cfDrop(g,i,zone,fc){
 if(fc&&fc.classList.contains('dim')&&zone!=='tap'){const inn=fc.querySelector('.fcin');if(inn&&inn.animate)inn.animate([{transform:'translateX(0)'},{transform:'translateX(-7px)'},{transform:'translateX(7px)'},{transform:'translateX(0)'}],{duration:240});toast('Questa carta non è giocabile ora');return}
