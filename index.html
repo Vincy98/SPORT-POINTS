@@ -1552,7 +1552,7 @@ else if(d.t==='bye2'){
 const s=N2.uids[d.u];if(s===undefined)return;delete N2.uids[d.u];
 if(N2.started){N2.cpu[s]=true;N2.names[s]=N2.names[s].replace(' 🤖','')+' 🤖';state.match.names[s]=N2.names[s];toast(N2.names[s]+' · continua il computer');
 if(pg.sc&&pg.sc.pend&&pg.sc.pend.p===s)pg.sc.pend=null;if(pg.dt&&pg.dt.pend&&pg.dt.pend.p===s)pg.dt.pend=null;
-if(pg.sk&&pg.turn===s)pg.sk.phase='draw';if(pg.un&&pg.un.ask&&pg.un.ask.p===s)pg.un.ask=null;N2.kick()}
+if(pg.sk&&pg.turn===s)pg.sk.phase='draw';if(pg.un&&pg.un.ask&&pg.un.ask.p===s)pg.un.ask=null;if(pg.hs&&pg.hs.passPhase)hsPassMaybe();N2.kick()}
 else{N2.cpu[s]=true;N2.names[s]='';state.match.names[s]='Computer '+(s+1)}
 N2.pub({t:'roster2',roster:N2.roster(),seats:N2.seats,started:N2.started});save();render();pgDraw();
 }else if(d.t==='emo'&&isReaction(d.e)){const s=N2.uids[d.u];if(s===undefined)return;toast((N2.names[s]||'Ospite')+': '+d.e);SFX.tap()}
@@ -1605,7 +1605,7 @@ else if(g==='skyjo'){sjAuto(seat)}
 else if(g==='backgammon'){bgAuto(seat)}
 else if(g==='briscola'||g==='tressette'){const h=pg.bs.hand[seat];const i=h.findIndex((c,k)=>bsLegal(seat,k));if(i>=0)bsTap(i,seat)}
 else if(g==='domino'){const h=pg.dt.hand[seat];const i=h.findIndex(t=>dtFits(t).some(Boolean));if(i>=0)dtTap(i,seat);else if(pg.dt.yard.length)dtDeckBtn(seat);else dtPass(seat)}
-else if(g==='cuori'){const h=pg.hs.hand[seat];const i=h.findIndex(c=>hsLegal(seat,c));if(i>=0)hsTap(i,seat)}
+else if(g==='cuori'){if(pg.hs.passPhase){pg.hs.passSels[seat]=pg.hs.hand[seat].slice(0,3).map(c=>c.id);hsPassConfirm(seat)}else{const h=pg.hs.hand[seat];const i=h.findIndex(c=>hsLegal(seat,c));if(i>=0)hsTap(i,seat)}}
 else if(g==='scala40'||g==='ramino'){if(pg.sk.phase==='draw')skDeck(seat);else{pg.sk.sel=[pg.sk.hands[seat][0].id];skDump(seat)}}
 else if(g==='poker')pkAct(seat,'c');
 else if(g==='yahtzee'){if(pg.yk.rolls<3)ykRoll(seat);else{const f=YC.map(c=>c[0]).find(c=>pg.yk.sheet[seat][c]===undefined);if(f)ykPick(f,seat)}}
@@ -1645,7 +1645,7 @@ scopa(sh,s){const c=pg.sc;sh.t=c.table.map(x=>[x.s,x.v]);sh.tk=c.took.map(t=>t.l
 briscola(sh,s){const b=pg.bs;sh.tb=b.table.map(c=>c?[c.s,c.v]:null);sh.pts=b.took.map(t=>t.reduce((x,c)=>x+bsPts(c),0));sh.tk=b.took.map(t=>t.length);sh.tr=b.trump?[b.trump.s,b.trump.v]:null;sh.dk=b.deck.length;sh.lead=b.lead;sh.lock=b.lock;sh.lw=b.lastWin===undefined?-1:b.lastWin;sh.hide=b.hide&&b.deck.length>0;return{h:b.hand[s].map(c=>[c.s,c.v]),oc:b.hand[1-s].length}},
 tressette(sh,s){return N2_VIEW.briscola(sh,s)},
 cirulla(sh,s){return N2_VIEW.scopa(sh,s)},
-backgammon(sh,s){const b=pg.bg;sh.pts=b.pts;sh.bar=b.bar;sh.off=b.off;sh.dice=b.dice;sh.mv=b.moves;sh.ph=b.phase;return{}},
+backgammon(sh,s){const b=pg.bg;sh.pts=b.pts;sh.bar=b.bar;sh.off=b.off;sh.dice=b.dice;sh.mv=b.moves;sh.ph=b.phase;return{sel:pg.turn===s&&b.sel!==null?(s===1&&b.sel>=0?23-b.sel:b.sel):null}},
 scopone(sh,s){const c=pg.sc;sh.t=c.table.map(x=>[x.s,x.v]);sh.tk=c.took.map(t=>t.length);sh.sp=c.scope;sh.oc=c.hand.map(h=>h.length);
 return{h:c.hand[s].map(x=>[x.s,x.v]),pend:c.pend&&c.pend.p===s?{hi:c.pend.hi,o:c.pend.opts}:null}},
 skyjo(sh,s){const j=pg.sj;sh.g=j.grid.map(gr=>gr.map(c=>c.gone?99:c.up?c.v:null));sh.dt=j.disc[j.disc.length-1];sh.dk=j.deck.length;sh.ph=j.phase;sh.en=j.ender;return{own:j.grid[s].map(c=>c.v),dr:pg.turn===s?j.drawn:null,src:pg.turn===s?j.src:null}},
@@ -1654,9 +1654,9 @@ ramino(sh,s){return N2_VIEW.scala40(sh,s)},
 poker(sh,s){const p=pg.pk;sh.b=p.board.map(c=>[c.s,c.r]);sh.bet=p.bet;sh.cur=p.cur;sh.st=p.street;sh.d=p.dealer;sh.show=p.show;sh.act=p.acted;return{h:p.hole[s].map(c=>[c.s,c.r]),oh:p.show?p.hole[1-s].map(c=>[c.s,c.r]):null}},
 domino(sh,s){const d=pg.dt;sh.ch=d.chain.map(t=>[t.a,t.b]);sh.y=d.yard.length;sh.ps=d.passes;return{h:d.hand[s].map(t=>[t.a,t.b]),oc:d.hand[1-s].length,pend:d.pend&&d.pend.p===s?d.pend.hi:null}},
 uno(sh,s){const u=pg.un,t=u.disc[u.disc.length-1];sh.oc=u.hand.map(h=>h.length);sh.top=[t.c,t.v,+t.id.slice(1)];sh.col=u.color;sh.dir=u.dir;sh.dk=u.deck.length;sh.st=u.stack;sh.stt=u.stackType;sh.call=u.unoPending;return{h:u.hand[s].map(c=>[c.c,c.v,+c.id.slice(1)]),ask:u.ask&&u.ask.p===s?u.ask.hi:null,swap:u.swap===s?1:0}},
-cuori(sh,s){const h=pg.hs;sh.tb=h.table.map(c=>c?[c.s,c.r]:null);sh.ld=h.lead;sh.tk=h.took.map(t=>t.map(c=>[c.s,c.r]));sh.br=h.broken;sh.tr=h.trick;sh.lock=h.lock;sh.pass=h.passPhase?1:0;return{h:h.hand[s].map(c=>[c.s,c.r]),oc:h.hand.map(x=>x.length)}},
+cuori(sh,s){const h=pg.hs;sh.tb=h.table.map(c=>c?[c.s,c.r]:null);sh.ld=h.lead;sh.tk=h.took.map(t=>t.map(c=>[c.s,c.r]));sh.br=h.broken;sh.tr=h.trick;sh.lock=h.lock;sh.pass=h.passPhase?1:0;return{h:h.hand[s].map(c=>[c.s,c.r]),oc:h.hand.map(x=>x.length),psel:h.passSels?h.passSels[s].slice():[],prdy:h.passReady&&h.passReady[s]?1:0}},
 tombola(sh,s){const t=pg.tb,set=new Set(t.drawn);sh.dr=t.drawn;sh.won=t.won;sh.paused=t.paused;sh.best=pgPlayers().map(p=>Math.max(...tbRows(p).map(r=>r.filter(x=>set.has(x)).length)));return{cards:t.cards[s].map(c=>c.map(r=>Array.from({length:9},(_,i)=>r[i]===undefined?0:r[i])))}},
-yahtzee(sh,s){const y=pg.yk;sh.dice=y.dice;sh.held=pg.turn===s?y.held:[false,false,false,false,false];sh.rolls=y.rolls;sh.sheet=y.sheet;return{}},
+yahtzee(sh,s){const y=pg.yk;sh.dice=y.dice;sh.held=y.held.slice();sh.rolls=y.rolls;sh.sheet=y.sheet;return{}},
 arrabbiare(sh,s){const L=pg.ld;sh.pegs=L.pegs;sh.seat=L.seat;sh.die=L.die;sh.ph=L.phase;return{mv:pg.turn===s?L.moves:[]}}
 };
 function n2views(){const m=state.match,g=pg.game,t=V('app','turnTimer');
@@ -1670,8 +1670,8 @@ scopa(sh,p,R){pg.sc={hand:[p.h.map(C_it),D(p.oc)],table:sh.t.map(C_it),took:[D(s
 briscola(sh,p,R,n,me){pg.bs={hand:[p.h.map(C_it),D(p.oc)],table:[0,1].map(j=>sh.tb[R(j)]?C_it(sh.tb[R(j)]):null),trump:sh.tr?C_it(sh.tr):null,took:[D(sh.tk[R(0)]),D(sh.tk[R(1)])],pts:[sh.pts[R(0)],sh.pts[R(1)]],deck:D(sh.dk),lead:(sh.lead-me+n)%n,lock:sh.lock,lastWin:sh.lw<0?-1:(sh.lw-me+n)%n,hide:sh.hide}},
 tressette(sh,p,R,n,me){N2_SHADOW.briscola(sh,p,R,n,me)},
 cirulla(sh,p,R,n,me){N2_SHADOW.scopa(sh,p,R,n,me)},
-backgammon(sh,p,R,n,me){pg.bg=me===0?{pts:sh.pts.slice(),bar:sh.bar.slice(),off:sh.off.slice(),dice:sh.dice,moves:sh.mv,phase:sh.ph,sel:null}
-:{pts:sh.pts.map((_,i)=>-sh.pts[23-i]),bar:[sh.bar[1],sh.bar[0]],off:[sh.off[1],sh.off[0]],dice:sh.dice,moves:sh.mv,phase:sh.ph,sel:null}},
+backgammon(sh,p,R,n,me){pg.bg=me===0?{pts:sh.pts.slice(),bar:sh.bar.slice(),off:sh.off.slice(),dice:sh.dice,moves:sh.mv,phase:sh.ph,sel:p.sel===undefined?null:p.sel}
+:{pts:sh.pts.map((_,i)=>-sh.pts[23-i]),bar:[sh.bar[1],sh.bar[0]],off:[sh.off[1],sh.off[0]],dice:sh.dice,moves:sh.mv,phase:sh.ph,sel:p.sel===undefined?null:p.sel}},
 scopone(sh,p,R,n,me){const t0=me%2;pg.sc={hand:Array.from({length:4},(_,j)=>j===0?p.h.map(C_it):D(sh.oc[R(j)])),
 table:sh.t.map(C_it),took:[D(sh.tk[t0]),D(sh.tk[1-t0])],scope:[sh.sp[t0],sh.sp[1-t0]],deck:[],last:-1,fresh:[],notes:[],
 pend:p.pend?{hi:p.pend.hi,opts:p.pend.o,p:0}:null}},
@@ -1682,7 +1682,7 @@ ramino(sh,p,R,n,me){N2_SHADOW.scala40(sh,p,R,n,me)},
 poker(sh,p,R,n,me){pg.pk={hole:[p.h.map(C_fr),sh.show&&p.oh?p.oh.map(C_fr):D(2)],board:sh.b.map(C_fr),bet:[sh.bet[R(0)],sh.bet[R(1)]],cur:[sh.cur[R(0)],sh.cur[R(1)]],street:sh.st,dealer:(sh.d-me+n)%n,acted:[sh.act[R(0)],sh.act[R(1)]],show:sh.show,over:sh.over,deck:D(40)}},
 domino(sh,p){pg.dt={hand:[p.h.map(C_dt),D(p.oc)],chain:sh.ch.map(C_dt),yard:D(sh.y),passes:sh.ps,pend:p.pend!==null&&p.pend!==undefined?{hi:p.pend,p:0}:null}},
 uno(sh,p,R,n,me){pg.un={hand:Array.from({length:n},(_,j)=>j===0?p.h.map(C_un):D(sh.oc[R(j)])),deck:D(sh.dk),disc:[C_un(sh.top)],color:sh.col,dir:sh.dir,stack:sh.st||0,stackType:sh.stt||0,unoPending:sh.call<0?-1:(sh.call-me+n)%n,ask:p.ask!==null&&p.ask!==undefined?{hi:p.ask,p:0}:null,swap:p.swap?0:null}},
-cuori(sh,p,R,n,me){pg.hs={hand:Array.from({length:n},(_,j)=>j===0?p.h.map(C_fr):D(p.oc[R(j)])),table:Array.from({length:n},(_,j)=>sh.tb[R(j)]?C_fr(sh.tb[R(j)]):null),lead:(sh.ld-me+n)%n,took:Array.from({length:n},(_,j)=>sh.tk[R(j)].map(C_fr)),broken:sh.br,trick:sh.tr,lock:sh.lock,passPhase:sh.pass,passSel:N2.sel.slice()}},
+cuori(sh,p,R,n,me){pg.hs={hand:Array.from({length:n},(_,j)=>j===0?p.h.map(C_fr):D(p.oc[R(j)])),table:Array.from({length:n},(_,j)=>sh.tb[R(j)]?C_fr(sh.tb[R(j)]):null),lead:(sh.ld-me+n)%n,took:Array.from({length:n},(_,j)=>sh.tk[R(j)].map(C_fr)),broken:sh.br,trick:sh.tr,lock:sh.lock,passPhase:sh.pass,passSel:p.psel||[],passSels:[p.psel||[]],passReady:[!!p.prdy]}},
 tombola(sh,p,R,n){pg.tb={drawn:sh.dr,cards:Array.from({length:n},(_,j)=>j===0?p.cards.map(c=>c.map(r=>r.map(x=>x===0?undefined:x))):null),won:sh.won,best:Array.from({length:n},(_,j)=>sh.best[R(j)]),paused:sh.paused,bag:D(90-sh.dr.length)}},
 yahtzee(sh,p,R,n){pg.yk={dice:sh.dice,held:sh.held,rolls:sh.rolls,sheet:Array.from({length:n},(_,j)=>sh.sheet[R(j)]),roll:false}},
 arrabbiare(sh,p,R,n,me){pg.ld={pegs:Array.from({length:n},(_,j)=>sh.pegs[R(j)]),seat:Array.from({length:n},(_,j)=>sh.seat[R(j)]),die:sh.die,phase:sh.ph,moves:sh.turn===me?p.mv:[],tries:0,roll:false}}
@@ -1706,7 +1706,7 @@ render();pgDraw();
 function n2dispatch(d,seat){
 const g=pg.game,a=d.a;
 if(g==='scopa'||g==='cirulla'||g==='scopone'){if(a==='scTap')scTap(d.i,seat);else if(a==='scPick')scPick(d.i,seat)}
-else if(g==='backgammon'){if(a==='bgRoll')bgRoll(seat);else if(a==='bgPoint')bgPoint(d.i===24?24:(seat===1?23-d.i:d.i),seat)}
+else if(g==='backgammon'){if(a==='bgRoll')bgRoll(seat);else if(a==='bgPoint')bgPoint(d.i===24||d.i===99?d.i:(seat===1?23-d.i:d.i),seat)}
 else if(g==='skyjo'){if(a==='sjDeck')sjDrawCard('deck',seat);else if(a==='sjDisc')sjDrawCard('disc',seat);else if(a==='sjCell')sjCell(d.i,seat);else if(a==='sjDiscard')sjDiscard(seat)}
 else if(g==='briscola'||g==='tressette'){if(a==='bsTap')bsTap(d.i,seat)}
 else if(g==='scala40'||g==='ramino'){const keep=pg.sk.sel;
@@ -2904,7 +2904,7 @@ function hsInit(){
 const d=skShuffle(Array.from({length:52},(_,i)=>i)).map(pkCard);
 const hand=[0,1,2,3].map(k=>d.slice(k*13,k*13+13).sort((a,b)=>a.s-b.s||a.r-b.r));
 const lead=hand.findIndex(h=>h.some(c=>c.s===3&&c.r===2));
-pg.hs={hand,table:[null,null,null,null],lead,took:[[],[],[],[]],broken:V('cuori','heartsOpen'),trick:0,lock:false,passPhase:V('cuori','pass'),passSel:[]};
+pg.hs={hand,table:[null,null,null,null],lead,took:[[],[],[],[]],broken:V('cuori','heartsOpen'),trick:0,lock:false,passPhase:V('cuori','pass'),passSel:[],passSels:[[],[],[],[]],passReady:[false,false,false,false]};
 pg.turn=lead;pg.msg=pg.hs.passPhase?'Scegli 3 carte da passare a sinistra':(lead===0?'Apri col 2 di fiori':'');
 }
 function hsLegal(p,c){
@@ -2915,17 +2915,23 @@ return hand.some(x=>x.s===lead.s)?c.s===lead.s:true;
 }
 function hsPassConfirm(p=0){
 const h=pg.hs;if(!h.passPhase)return;
-if(p===0&&h.passSel.length!==3){pg.msg='Seleziona esattamente 3 carte da passare';pgDraw();return}
-const give=[0,1,2,3].map(i=>i===0?h.hand[0].filter(c=>h.passSel.includes(c.id)):h.hand[i].slice().sort((a,b)=>(hsPts(b)*20+b.r)-(hsPts(a)*20+a.r)).slice(0,3));
+if(h.passSels[p].length!==3){pg.msg=pgName(p)+': seleziona esattamente 3 carte da passare';pgDraw();return}
+h.passReady[p]=true;pg.msg=pgName(p)+' ha scelto le 3 carte da passare';SFX.slide();pgDraw();hsPassMaybe();
+}
+function hsPassMaybe(){
+const h=pg.hs;if(!h||!h.passPhase)return;
+const humans=N2.on?[0,1,2,3].filter(i=>!N2.cpu[i]):[0];
+if(!humans.every(i=>h.passReady[i]&&h.passSels[i].length===3))return;
+const give=[0,1,2,3].map(i=>humans.includes(i)?h.hand[i].filter(c=>h.passSels[i].includes(c.id)):h.hand[i].slice().sort((a,b)=>(hsPts(b)*20+b.r)-(hsPts(a)*20+a.r)).slice(0,3));
 [0,1,2,3].forEach(i=>{const to=(i+1)%4;give[i].forEach(c=>{const k=h.hand[i].indexOf(c);if(k>=0)h.hand[i].splice(k,1);h.hand[to].push(c)})});
 h.hand.forEach(x=>x.sort((a,b)=>a.s-b.s||a.r-b.r));
-h.passSel=[];N2.sel=[];h.passPhase=false;
+h.passSel=[];h.passSels=[[],[],[],[]];h.passReady=[false,false,false,false];N2.sel=[];h.passPhase=false;
 h.lead=h.hand.findIndex(x=>x.some(c=>c.s===3&&c.r===2));pg.turn=h.lead;
 pg.msg='Carte passate! '+(h.lead===0?'Apri col 2 di fiori':'');SFX.slide();pgDraw();hsAI();
 }
 function hsTap(ci,p=0){
 const h=pg.hs;if(pg.over||h.lock)return;
-if(h.passPhase){if(p!==0)return;const c=h.hand[0][ci],i=h.passSel.indexOf(c.id);if(i>=0)h.passSel.splice(i,1);else if(h.passSel.length<3)h.passSel.push(c.id);SFX.slide();pgDraw();return}
+if(h.passPhase){if(h.passReady[p])return;const c=h.hand[p][ci];if(!c)return;const sel=h.passSels[p],i=sel.indexOf(c.id);if(i>=0)sel.splice(i,1);else if(sel.length<3)sel.push(c.id);if(p===0)h.passSel=sel;SFX.slide();pgDraw();return}
 if(pg.turn!==p)return;
 const c=h.hand[p][ci];if(!c)return;
 if(!hsLegal(p,c)){pg.msg=h.table[h.lead]?'Devi rispondere al seme':h.trick===0?'Si apre col 2 di fiori':'I cuori non sono ancora aperti';pgDraw();return}
@@ -2972,7 +2978,7 @@ hsPlay(p,ci)},650);
 function hsDraw(){
 const el=document.getElementById('pg'),h=pg.hs;if(!el||!state.match||!h)return;
 const mine=pg.turn===0&&!pg.over&&!h.lock,pts=h.took.map(t=>t.reduce((a,c)=>a+hsPts(c),0));
-const sel=h.passPhase?h.passSel:[];
+const sel=h.passPhase?(h.passSels?h.passSels[0]:h.passSel):[];
 const cards=h.hand[0].map((c,i)=>({k:c.id,i,html:cardSVG(c.r===14?1:c.r,c.s,'fr'),sel:sel.includes(c.id),play:h.passPhase?true:(mine&&hsLegal(0,c)),label:'carta'}));
 const face=c=>`<div class="tc" data-cid="${c.id}">${cardSVG(c.r===14?1:c.r,c.s,'fr')}</div>`;
 el.innerHTML=pgFrame(`<div class="tbl">${oppHTML([1,2,3].map(i=>({name:pgName(i),n:h.hand[i].length,turn:pg.turn===i&&!pg.over,tag:pts[i]+' pt'})))}
@@ -2981,7 +2987,7 @@ el.innerHTML=pgFrame(`<div class="tbl">${oppHTML([1,2,3].map(i=>({name:pgName(i)
 ${dzHTML('play','⬇ Rilascia per giocare')}</div>
 <div class="handbar"><span>${h.passPhase?'Passaggio: <b>'+sel.length+'/3</b>':'Mano '+(h.trick+1)}</span><button class="mini" data-action="cfSort" data-g="cuori">↕ Ordina</button></div>
 ${fanHTML('cuori',cards)}<p class="hint">${h.passPhase?'Tocca 3 carte e premi Passa':'Trascina sul tavolo per giocare · le carte legali brillano'}</p>`,
-h.passPhase?'<button class="mini hot" data-action="hsPass">➡ Passa 3 carte</button>':'');
+h.passPhase?(h.passReady&&h.passReady[0]?'<button class="mini" disabled>⏳ In attesa degli altri…</button>':'<button class="mini hot" data-action="hsPass">➡ Passa 3 carte</button>'):'');
 }
 /* SOLITARIO KLONDIKE */
 const slCard=id=>({r:id%13+1,s:id/13|0,id:'s'+id,up:false});
