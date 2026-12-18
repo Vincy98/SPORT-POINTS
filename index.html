@@ -1282,7 +1282,7 @@ function goalSetup(c,s){if(!s.goals)return '';return `<div class="fld"><span>Obi
 function multiSetup(c,s){const o=Array.from({length:s.maxP-s.minP+1},(_,i)=>s.minP+i);return `<div class="fld"><span>Numero di giocatori</span><div class="seg">${o.map(n=>`<button class="seg-btn ${c.players===n?'on':''}" data-action="players" data-v="${n}">${n}</button>`).join('')}</div></div>${s.minP===1?'':`<div class="fld"><span>Giocatori</span>${Array.from({length:c.players},(_,i)=>`<input data-sname="${i}" maxlength="20" placeholder="Giocatore ${i+1}" value="${esc(c['n'+i]||'')}" style="margin-bottom:8px">`).join('')}</div>`}`}
 function multiBoard(m){return `<div class="mlist">${m.names.map((n,i)=>`<div class="mrow glass ${m.winner===i?'won':''}"><div class="mtop"><span class="pname">${esc(n)}</span><span class="mbig">${m.score[i]}</span></div><div class="steps">${(m.steps||[1]).map(s=>`<button data-action="point" data-p="${i}" data-step="${s}">${s>0?'+':''}${s}</button>`).join('')}</div></div>`).join('')}</div>`}
 function finishSimple(m){const sc=m.score,ref=(m.low||m.down)?Math.min(...sc):Math.max(...sc),l=sc.map((v,i)=>v===ref?i:-1).filter(i=>i>=0);if(l.length!==1){alert('Punteggio in parità: non c’è un solo vincitore.');return}if(!confirm('Terminare la partita ora? Vince chi è in vantaggio.'))return;pushHistory(m);m.winner=l[0];logMatch(m);state.sheet=false;save();render()}
-const PLAY={tris:1,forza4:1,dama:1,scopa:1,cirulla:1,scacchi:1,scala40:1,briscola:1,tressette:1,othello:1,uno:1,navale:1,poker:1,domino:1,ramino:1,tombola:1,yahtzee:1,arrabbiare:1,cuori:1,monopoli:1,solitario:1,blackjack:1,settemezzo:1,memory:1};
+const PLAY={tris:1,forza4:1,dama:1,scopa:1,cirulla:1,scopone:1,backgammon:1,skyjo:1,scacchi:1,scala40:1,briscola:1,tressette:1,othello:1,uno:1,navale:1,poker:1,domino:1,ramino:1,tombola:1,yahtzee:1,arrabbiare:1,cuori:1,monopoli:1,solitario:1,blackjack:1,settemezzo:1,memory:1};
 const N2GAMES={scopa:{min:2,max:2},cirulla:{min:2,max:2},scopone:{min:4,max:4},backgammon:{min:2,max:2},skyjo:{min:2,max:8},briscola:{min:2,max:2},tressette:{min:2,max:2},scala40:{min:2,max:2},ramino:{min:2,max:2},poker:{min:2,max:2},domino:{min:2,max:2},uno:{min:2,max:8},cuori:{min:4,max:4},tombola:{min:2,max:8},yahtzee:{min:2,max:6},arrabbiare:{min:2,max:4}};
 const ONLINE2={};Object.keys(N2GAMES).forEach(k=>ONLINE2[k]=1);
 function playSetup(c,s){if(!PLAY[s.id])return '';return `<div class="fld"><span>Come vuoi usarlo?</span><div class="seg"><button class="seg-btn ${c.play==='points'?'on':''}" data-action="playmode" data-v="points">📝 Solo punti</button><button class="seg-btn ${c.play!=='points'?'on':''}" data-action="playmode" data-v="play">🎮 Gioca qui</button></div></div>`}
@@ -1472,10 +1472,18 @@ es.onerror=()=>{net.conn=false;if(document.getElementById('pg'))pgDraw()};
 es.onmessage=e=>{const p=parseNtfy(e);if(!p)return;const d=p.d;if(!['host','guest'].includes(d.r)||d.r===net.role||!validSeq(d.n)||!['hello','join','mv','new','emo','bye'].includes(d.t))return;const k=d.r+d.n;if(net.seen[k])return;net.seen[k]=1;fn(d)};
 }
 function closeNet(){if(net.code&&net.ready)netPub({t:'bye'});try{net.es&&net.es.close()}catch(e){}net.es=null;net.code='';net.role='';net.ready=false;net.seq=0;net.seen={};net.conn=true;net.left=false}
-if(typeof addEventListener==='function')addEventListener('pagehide',()=>{
-if(net.code&&net.ready){try{navigator.sendBeacon(NTFY+'scorelyg-'+net.code,JSON.stringify({r:net.role,n:++net.seq,t:'bye'}))}catch(e){}}
-if(N2.on&&N2.code){try{navigator.sendBeacon(NTFY+'scorelym-'+N2.code,JSON.stringify({u:N2.uid,n:++N2.seq,t:'bye2'}))}catch(e){}}
+if(typeof addEventListener==='function'){
+addEventListener('pagehide',e=>{
+if(e&&e.persisted)return; /* in bfcache: tornera', non e' un abbandono */
+if(net.code&&net.ready){try{navigator.sendBeacon(NTFY+'scorelyg-'+net.code,JSON.stringify({r:net.role,n:++net.seq,t:'bye'}))}catch(_){}}
+if(N2.on&&N2.code){try{navigator.sendBeacon(NTFY+'scorelym-'+N2.code,JSON.stringify({u:N2.uid,n:++N2.seq,t:'bye2'}))}catch(_){}}
 });
+const n2Wake=()=>{if(document.hidden)return;
+if(N2.on&&N2.role==='host'){N2.announce();if(N2.started){N2.pub({t:'roster2',roster:N2.roster(),seats:N2.seats,started:true});N2.queueView(true)}}
+else if(N2.on&&N2.role==='guest'){if(N2.started)N2.pub({t:'sync2'});else if(!N2.seatKnown)N2.pub({t:'join2',name:myName()})}};
+addEventListener('pageshow',n2Wake);
+document.addEventListener('visibilitychange',n2Wake);
+}
 function pgSetMode(v){
 if(pg.mode==='online'){if(N2.on||N2.prep){N2.close();N2.prep=false}else closeNet()}
 pg.mode=v;
@@ -1487,7 +1495,7 @@ function pgPanel(){
 const el=document.getElementById('pg');if(!el||!state.match)return;
 el.innerHTML=`<div class="pg-top"><button data-action="pgClose">✕</button><b>${esc(getSport(state.match.sportId).name)}</b><span></span></div><div class="pg-body">${net.role==='host'&&net.code?`<div class="sc-info">Codice stanza</div><div class="live-code">${net.code}</div>${netShareBtns()}<div class="n2hint">Tocca “Invita su WhatsApp”, scegli la chat e invia: il tuo amico entra toccando il link.</div>`:`<div class="n2hint">Gioca contro un amico a distanza.</div><button class="cta" style="max-width:600px" data-action="netHost">Crea stanza</button>`}</div><div class="pg-bar"><button class="mini" data-action="pgMode" data-v="easy">✕ Annulla</button></div>`;
 }
-const netLink=()=>location.href.split('#')[0]+'#room='+(N2.on?N2.code:net.code);
+const netLink=()=>location.origin+location.pathname+'?room='+(N2.on?N2.code:net.code);
 function netInviteText(){const g=getSport(state.match.sportId).name,c=N2.on?N2.code:net.code;
 return '🎮 Sfidami a '+g+' su Scorely!\nTocca il link per entrare nella stanza:\n'+netLink()+'\nCodice stanza: '+c}
 function netShareBtns(){return `<div class="sk-b"><a class="seg-btn" href="${waLink(netInviteText())}" target="_blank" rel="noopener">💬 Invita su WhatsApp</a><button class="seg-btn" data-action="netShare">📤 Altro…</button><button class="seg-btn" data-action="netCopy">Copia link</button></div>`}
@@ -1500,7 +1508,7 @@ const goal=id==='uno'?500:id==='briscola'?11:(s.goals||[])[0]||0;
 state.setup={sportId:id,goal,players:n,n0:'',n1:'',play:'play',setsToWin:2,target:11};
 state.match=createMatch(s,state.setup);state.match.names[0]=savedName()||'Giocatore 1';
 state.screen='match';state.sheet=false;save();render();
-N2.on=true;N2.role='host';N2.started=false;N2.game=id;N2.seats=n;
+N2.on=true;N2.role='host';N2.started=false;N2.game=id;N2.seats=n;pg.game=id;
 openPg();pg.mode='online';pg.me=0;N2.host(n);
 }
 function netHost(){const m=state.match;if(!m||!ONLINE[m.sportId])return;closeNet();net.code=newCode();net.role='host';net.ready=false;pg.me=0;pg.msg='In attesa dell’avversario…';netSub(netOn);netPub({t:'hello',sportId:m.sportId,name:m.names[0],goal:m.goal});pgDraw()}
@@ -1510,7 +1518,7 @@ if(N2.on||N2.prep)N2.close();
 closeNet();net.code=code;net.role='guest';
 netSub(d=>{if(d.t==='hello'&&!net.ready){N2.discCancel();startGuest(d)}else netOn(d)});
 N2.discover(code);toast('Cerco la stanza…');
-pgST(()=>{if(net.code===code&&!net.ready&&!N2.on){toast('Stanza non trovata');closeNet();N2.discCancel()}},9000);
+pgST(()=>{if(net.code===code&&!net.ready&&!N2.on){toast('Stanza non trovata: controlla il codice e che l’host tenga Scorely aperto');closeNet();N2.discCancel()}},25000);
 }
 function startGuest(d){
 if(!ONLINE[d.sportId]){toast('Gioco non supportato online');closeNet();return}
@@ -1527,42 +1535,52 @@ else if(d.t==='emo'&&isReaction(d.e)){toast(pgName(1-pg.me)+': '+d.e);vib(30)}
 else if(d.t==='bye'){net.left=true;pg.over=true;pg.msg='L’avversario ha lasciato la partita';pgDraw()}
 }
 /* N2 */
-const N2={on:false,role:'',code:'',uid:'',seat:0,seats:2,names:[],cpu:[],uids:{},started:false,es:null,esS:null,discEs:null,seq:0,seen:{},conn:true,ended:false,hostLeft:false,hostUid:'',prep:false,prepN:0,game:'',joinAt:0,lastViewAt:0,prevTurn:-1,prevSc:0,prevTurnH:-1,prevScH:0,pending:false,ptmo:null,qt:null,lastHash:'',sel:[],rosterNames:[],rosterUids:[],gotView:false,seatKnown:false,joinTries:0,joinTimer:null,turnEnds:0};
+const N2={on:false,role:'',code:'',uid:'',seat:0,seats:2,names:[],cpu:[],uids:{},started:false,es:null,esS:null,discEs:null,seq:0,seen:{},conn:true,ended:false,hostLeft:false,hostUid:'',prep:false,prepN:0,game:'',joinAt:0,lastViewAt:0,prevTurn:-1,prevSc:0,prevTurnH:-1,prevScH:0,pending:false,ptmo:null,qt:null,lastHash:'',sel:[],rosterNames:[],rosterUids:[],gotView:false,seatKnown:false,joinTries:0,joinTimer:null,turnEnds:0,hiTimer:null,seekTimer:null,seekUid:''};
 const n2uid=()=>secureCode(16);
-N2.reset=function(){try{N2.es&&N2.es.close()}catch(e){}try{N2.esS&&N2.esS.close()}catch(e){}N2.discCancel();clearInterval(N2.joinTimer);clearTimeout(N2.qt);clearTimeout(N2.ptmo);Object.assign(N2,{on:false,role:'',code:'',uid:'',seat:0,seats:2,names:[],cpu:[],uids:{},started:false,es:null,esS:null,seq:0,seen:{},conn:true,ended:false,hostLeft:false,hostUid:'',prep:false,joinAt:0,lastViewAt:0,prevTurn:-1,prevSc:0,prevTurnH:-1,prevScH:0,pending:false,lastHash:'',sel:[],rosterNames:[],rosterUids:[],gotView:false,seatKnown:false,joinTries:0,joinTimer:null,turnEnds:0})};
-N2.close=function(){if(!N2.on&&!N2.prep){N2.reset();return}if(N2.on&&N2.code)N2.pub({t:'bye2'});N2.reset()};
-N2.pub=function(o){if(!N2.code)return;try{fetch(NTFY+'scorelym-'+N2.code,{method:'POST',body:JSON.stringify(Object.assign({u:N2.uid,n:++N2.seq},o))}).catch(()=>{})}catch(e){}};
+N2.reset=function(){try{N2.es&&N2.es.close()}catch(e){}try{N2.esS&&N2.esS.close()}catch(e){}N2.discCancel();clearInterval(N2.joinTimer);clearInterval(N2.hiTimer);clearTimeout(N2.qt);clearTimeout(N2.ptmo);Object.assign(N2,{on:false,role:'',code:'',uid:'',seat:0,seats:2,names:[],cpu:[],uids:{},started:false,es:null,esS:null,seq:0,seen:{},conn:true,ended:false,hostLeft:false,hostUid:'',prep:false,joinAt:0,lastViewAt:0,prevTurn:-1,prevSc:0,prevTurnH:-1,prevScH:0,pending:false,lastHash:'',sel:[],rosterNames:[],rosterUids:[],gotView:false,seatKnown:false,joinTries:0,joinTimer:null,turnEnds:0,hiTimer:null,seekUid:''})};
+N2.close=function(){if(N2.role==='host'){try{localStorage.removeItem('scorely_room')}catch(e){}}if(!N2.on&&!N2.prep){N2.reset();return}if(N2.on&&N2.code)N2.pub({t:'bye2'});N2.reset()};
+N2.pub=function(o){if(!N2.code)return Promise.resolve(false);try{return fetch(NTFY+'scorelym-'+N2.code,{method:'POST',body:JSON.stringify(Object.assign({u:N2.uid,n:++N2.seq},o))}).then(r=>r.ok).catch(()=>false)}catch(e){return Promise.resolve(false)}};
+/* hi2 NON e' piu' un colpo solo: se il POST fallisce o iOS lo abortisce
+   mentre l'host passa a WhatsApp per invitare, l'ospite non scopriva mai
+   la stanza ("Stanza non trovata"). Ora si ripubblica finche' si aspetta,
+   a ogni ritorno in primo piano e quando un ospite cerca (seek2). */
+N2.announce=function(){if(N2.on&&N2.role==='host'&&!N2.started)N2.pub({t:'hi2',game:N2.game,seats:N2.seats,goal:state.match?state.match.goal:0,host:N2.names[0]})};
+N2.saveRoom=function(){try{if(N2.on&&N2.role==='host'&&!N2.started)localStorage.setItem('scorely_room',JSON.stringify({code:N2.code,game:N2.game,seats:N2.seats,uid:N2.uid,names:N2.names,cpu:N2.cpu,uids:N2.uids,goal:state.match?state.match.goal:0,ts:Date.now()}));else localStorage.removeItem('scorely_room')}catch(e){}};
 N2.badge=()=>!N2.on?'':N2.hostLeft?'⚪':N2.conn===false?'🟡':'🟢';
 N2.humans=()=>N2.cpu.filter(c=>!c).length;
 N2.roster=()=>Array.from({length:N2.seats},(_,i)=>({u:Object.keys(N2.uids).find(k=>N2.uids[k]===i)||'',name:N2.names[i]||''}));
-N2.discCancel=function(){try{N2.discEs&&N2.discEs.close()}catch(e){}N2.discEs=null};
-N2.discover=function(code){N2.discCancel();const es=new EventSource(NTFY+'scorelym-'+code+'/sse?since=all');N2.discEs=es;es.onmessage=e=>{const p=parseNtfy(e);if(!p)return;const d=p.d;
+N2.discCancel=function(){try{N2.discEs&&N2.discEs.close()}catch(e){}N2.discEs=null;clearInterval(N2.seekTimer);N2.seekTimer=null};
+N2.discover=function(code){N2.discCancel();const es=new EventSource(NTFY+'scorelym-'+code+'/sse?since=all');N2.discEs=es;
+N2.seekUid=n2uid();const seek=()=>{try{fetch(NTFY+'scorelym-'+code,{method:'POST',body:JSON.stringify({u:N2.seekUid,n:Date.now()%1000000000,t:'seek2'})}).catch(()=>{})}catch(e){}};
+seek();N2.seekTimer=setInterval(seek,3000);
+es.onmessage=e=>{const p=parseNtfy(e);if(!p)return;const d=p.d;
 if(d.t!=='hi2'||N2.on||!isUid(d.u)||!validSeq(d.n))return;
 const g=N2GAMES[d.game];if(!g||!Number.isInteger(d.seats)||d.seats<g.min||d.seats>g.max)return;
 d.host=cleanName(d.host,'Host');d.goal=finiteNum(d.goal,0,100000)?d.goal:0;
 N2.discEs=null;N2.guestJoin(d,code,es)}};
-N2.host=function(n){
+N2.host=function(n,sv){
 const s=getSport(pg.game),oldGoal=state.match?state.match.goal:0;
 closeNet();N2.reset();
-N2.on=true;N2.role='host';N2.started=false;N2.game=pg.game;N2.seats=n;N2.uid=n2uid();N2.code=newCode();
-N2.cpu=Array.from({length:n},(_,i)=>i!==0);N2.names=Array.from({length:n},(_,i)=>i===0?(savedName()||'Host'):'');N2.uids={[N2.uid]:0};
+N2.on=true;N2.role='host';N2.started=false;N2.game=pg.game;N2.seats=n;N2.uid=sv?sv.uid:n2uid();N2.code=sv?sv.code:newCode();
+N2.cpu=sv&&Array.isArray(sv.cpu)&&sv.cpu.length===n?sv.cpu.slice():Array.from({length:n},(_,i)=>i!==0);N2.names=sv&&Array.isArray(sv.names)&&sv.names.length===n?sv.names.slice():Array.from({length:n},(_,i)=>i===0?(savedName()||'Host'):'');N2.uids=sv&&sv.uids&&typeof sv.uids==='object'?sv.uids:{[N2.uid]:0};
 state.setup={sportId:s.id,goal:oldGoal||(s.goals||[])[0]||0,players:n,play:'play',setsToWin:2,target:11};
 state.match=createMatch(s,state.setup);state.match.names=N2.names.map((x,i)=>x||'Computer '+(i+1));
 state.screen='match';state.sheet=false;save();render();
 const es=new EventSource(NTFY+'scorelym-'+N2.code+'/sse?since=latest');N2.es=es;
 es.onopen=()=>{N2.conn=true;pgDraw()};es.onerror=()=>{N2.conn=false;pgDraw()};
-es.onmessage=e=>{const p=parseNtfy(e);if(!p)return;const d=p.d;if(!isUid(d.u)||d.u===N2.uid||!validSeq(d.n)||!['join2','act','sync2','bye2','emo'].includes(d.t))return;const k=d.u+d.n;if(N2.seen[k])return;N2.seen[k]=1;N2.hostOn(d)};
-N2.pub({t:'hi2',game:N2.game,seats:n,goal:state.match.goal,host:N2.names[0]});
+es.onmessage=e=>{const p=parseNtfy(e);if(!p)return;const d=p.d;if(!isUid(d.u)||d.u===N2.uid||!validSeq(d.n)||!['join2','act','sync2','bye2','emo','seek2'].includes(d.t))return;const k=d.u+d.n;if(N2.seen[k])return;N2.seen[k]=1;N2.hostOn(d)};
+N2.announce();clearInterval(N2.hiTimer);N2.hiTimer=setInterval(()=>N2.announce(),4000);N2.saveRoom();
 pgDraw();toast('🌐 Stanza creata: condividi il codice!');
 };
 N2.hostOn=function(d){
+if(d.t==='seek2'){N2.announce();if(N2.started&&N2.uids[d.u]!==undefined){N2.pub({t:'roster2',roster:N2.roster(),seats:N2.seats,started:true});N2.queueView(true)}return}
 if(d.t==='join2'){
 if(N2.uids[d.u]!==undefined){N2.pub({t:'roster2',roster:N2.roster(),seats:N2.seats,started:N2.started});if(N2.started)N2.queueView(true);return}
 if(N2.started){N2.pub({t:'full2',to:d.u});return}
 let seat=-1;const taken=Object.values(N2.uids);for(let i=1;i<N2.seats;i++)if(!taken.includes(i)){seat=i;break}
 if(seat<0){N2.pub({t:'full2',to:d.u});return}
 N2.uids[d.u]=seat;N2.cpu[seat]=false;N2.names[seat]=cleanName(d.name,'Ospite');state.match.names[seat]=N2.names[seat];
-N2.pub({t:'roster2',roster:N2.roster(),seats:N2.seats,started:false});SFX.join();toast('🌐 '+N2.names[seat]+' è entrato');save();render();pgDraw();
+N2.pub({t:'roster2',roster:N2.roster(),seats:N2.seats,started:false});N2.saveRoom();SFX.join();toast('🌐 '+N2.names[seat]+' è entrato');save();render();pgDraw();
 }else if(d.t==='act'){const s=N2.uids[d.u];if(s===undefined||!N2.started||N2.ended)return;if(!N2_SEND[N2.game]||!N2_SEND[N2.game][d.a])return;n2dispatch(d,s)}
 else if(d.t==='sync2'){if(N2.uids[d.u]!==undefined)N2.queueView(true)}
 else if(d.t==='bye2'){
@@ -1579,7 +1597,7 @@ if(g==='scopa'||g==='cirulla'||g==='scopone')scAIgo();else if(g==='skyjo')sjAI()
 N2.start=function(){
 if(N2.humans()<2){toast('Serve almeno un amico in stanza per giocare online');return}
 for(let i=1;i<N2.seats;i++)if(N2.cpu[i])N2.names[i]='Computer '+(i+1);
-state.match.names=N2.names.slice();N2.started=true;N2.ended=false;N2.prep=false;
+state.match.names=N2.names.slice();N2.started=true;N2.ended=false;N2.prep=false;clearInterval(N2.hiTimer);N2.saveRoom();
 N2.pub({t:'start2',game:N2.game,seats:N2.seats,names:N2.names,cpu:N2.cpu,roster:N2.roster()});save();render();pgNew();SFX.join();
 };
 N2.guestJoin=function(hi,code,es){
@@ -1601,7 +1619,7 @@ if(!Number.isInteger(d.sh.turn)||d.sh.turn<0||d.sh.turn>=N2.seats)return;
 d.sh.n=d.sh.n.map((n,i)=>cleanName(n,'Giocatore '+(i+1)));
 try{n2apply(d.sh,priv)}catch(_){}};
 N2.pub({t:'join2',name:myName()});
-N2.joinTimer=setInterval(()=>{if(!N2.on||N2.role!=='guest'||N2.seatKnown||N2.started){clearInterval(N2.joinTimer);N2.joinTimer=null;return}if(++N2.joinTries>8){clearInterval(N2.joinTimer);N2.joinTimer=null;toast('La stanza non risponde. Riprova.');N2.close();closePg();state.screen='home';render();return}N2.pub({t:'join2',name:myName()})},2500);
+N2.joinTimer=setInterval(()=>{if(!N2.on||N2.role!=='guest'||N2.seatKnown||N2.started){clearInterval(N2.joinTimer);N2.joinTimer=null;return}if(++N2.joinTries>24){clearInterval(N2.joinTimer);N2.joinTimer=null;toast('La stanza non risponde. Riprova.');N2.close();closePg();state.screen='home';render();return}N2.pub({t:'join2',name:myName()})},2500);
 pgDraw();toast('🌐 Entrato nella stanza '+code);SFX.join();musStart();
 };
 N2.guestOn=function(d){
@@ -4127,7 +4145,19 @@ applyOpts();load();render();
 setTimeout(()=>{const w=document.getElementById('welcomeName');if(w)w.focus()},350);
 document.addEventListener('keydown',e=>{if(e.target&&e.target.id==='welcomeName'&&e.key==='Enter'){const b=document.querySelector('[data-action="welcomeSave"]');if(b)b.click()}});
 const _lv=/#live=([A-Za-z0-9]{6,10})/.exec(location.hash);if(_lv)joinWatch(_lv[1]);
-const _rm=/#room=([A-Za-z0-9]{6,10})/.exec(location.hash);if(_rm)netJoin(_rm[1]);
+const roomFromUrl=()=>{const q=/[?&]room=([A-Za-z0-9]{6,10})/.exec(location.search),h=/#room=([A-Za-z0-9]{6,10})/.exec(location.hash);return q?q[1]:(h?h[1]:null)};
+const _rm=roomFromUrl();if(_rm)netJoin(_rm);
+/* Se Scorely e' gia' aperto (tab/PWA) il tap sul link cambia solo URL:
+   senza questo listener non succedeva niente e la stanza "non si trovava". */
+addEventListener('hashchange',()=>{const c=roomFromUrl();if(c&&cleanCode(c)!==(N2.on?N2.code:net.code))netJoin(c)});
+if(!_rm){try{const sv=JSON.parse(localStorage.getItem('scorely_room')||'null');
+if(sv&&N2GAMES[sv.game]&&cleanCode(sv.code)&&isUid(sv.uid)&&Date.now()-sv.ts<30*60000&&Number.isInteger(sv.seats)&&sv.seats>=N2GAMES[sv.game].min&&sv.seats<=N2GAMES[sv.game].max){
+const s=getSport(sv.game);state.setup={sportId:sv.game,goal:sv.goal||0,players:sv.seats,play:'play',setsToWin:2,target:11};
+state.match=createMatch(s,state.setup);state.screen='match';render();pg.game=sv.game;openPg();pg.mode='online';pg.me=0;
+N2.host(sv.seats,sv);
+state.match.names=N2.names.map((x,i)=>x||'Computer '+(i+1));save();render();pgDraw();
+toast('🌐 Stanza ripristinata: '+N2.code);
+}else if(sv)localStorage.removeItem('scorely_room')}catch(e){}}
 </script>
 <script>
 if('serviceWorker' in navigator){
