@@ -1495,7 +1495,7 @@ function pgPanel(){
 const el=document.getElementById('pg');if(!el||!state.match)return;
 el.innerHTML=`<div class="pg-top"><button data-action="pgClose">✕</button><b>${esc(getSport(state.match.sportId).name)}</b><span></span></div><div class="pg-body">${net.role==='host'&&net.code?`<div class="sc-info">Codice stanza</div><div class="live-code">${net.code}</div>${netShareBtns()}<div class="n2hint">Tocca “Invita su WhatsApp”, scegli la chat e invia: il tuo amico entra toccando il link.</div>`:`<div class="n2hint">Gioca contro un amico a distanza.</div><button class="cta" style="max-width:600px" data-action="netHost">Crea stanza</button>`}</div><div class="pg-bar"><button class="mini" data-action="pgMode" data-v="easy">✕ Annulla</button></div>`;
 }
-const netLink=()=>location.href.split('#')[0]+'#room='+(N2.on?N2.code:net.code);
+const netLink=()=>location.origin+location.pathname+'?room='+(N2.on?N2.code:net.code);
 function netInviteText(){const g=getSport(state.match.sportId).name,c=N2.on?N2.code:net.code;
 return '🎮 Sfidami a '+g+' su Scorely!\nTocca il link per entrare nella stanza:\n'+netLink()+'\nCodice stanza: '+c}
 function netShareBtns(){return `<div class="sk-b"><a class="seg-btn" href="${waLink(netInviteText())}" target="_blank" rel="noopener">💬 Invita su WhatsApp</a><button class="seg-btn" data-action="netShare">📤 Altro…</button><button class="seg-btn" data-action="netCopy">Copia link</button></div>`}
@@ -4145,8 +4145,12 @@ applyOpts();load();render();
 setTimeout(()=>{const w=document.getElementById('welcomeName');if(w)w.focus()},350);
 document.addEventListener('keydown',e=>{if(e.target&&e.target.id==='welcomeName'&&e.key==='Enter'){const b=document.querySelector('[data-action="welcomeSave"]');if(b)b.click()}});
 const _lv=/#live=([A-Za-z0-9]{6,10})/.exec(location.hash);if(_lv)joinWatch(_lv[1]);
-const _rm=/#room=([A-Za-z0-9]{6,10})/.exec(location.hash);if(_rm)netJoin(_rm[1]);
-else{try{const sv=JSON.parse(localStorage.getItem('scorely_room')||'null');
+const roomFromUrl=()=>{const q=/[?&]room=([A-Za-z0-9]{6,10})/.exec(location.search),h=/#room=([A-Za-z0-9]{6,10})/.exec(location.hash);return q?q[1]:(h?h[1]:null)};
+const _rm=roomFromUrl();if(_rm)netJoin(_rm);
+/* Se Scorely e' gia' aperto (tab/PWA) il tap sul link cambia solo URL:
+   senza questo listener non succedeva niente e la stanza "non si trovava". */
+addEventListener('hashchange',()=>{const c=roomFromUrl();if(c&&cleanCode(c)!==(N2.on?N2.code:net.code))netJoin(c)});
+if(!_rm){try{const sv=JSON.parse(localStorage.getItem('scorely_room')||'null');
 if(sv&&N2GAMES[sv.game]&&cleanCode(sv.code)&&isUid(sv.uid)&&Date.now()-sv.ts<30*60000&&Number.isInteger(sv.seats)&&sv.seats>=N2GAMES[sv.game].min&&sv.seats<=N2GAMES[sv.game].max){
 const s=getSport(sv.game);state.setup={sportId:sv.game,goal:sv.goal||0,players:sv.seats,play:'play',setsToWin:2,target:11};
 state.match=createMatch(s,state.setup);state.screen='match';render();pg.game=sv.game;openPg();pg.mode='online';pg.me=0;
