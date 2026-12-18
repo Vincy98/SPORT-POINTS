@@ -105,6 +105,7 @@ body[data-th="carta"] .fld input,body[data-th="carta"] .search,body[data-th="car
 .fld input:focus{border-color:var(--acc)}
 .seg{display:flex;gap:6px;padding:5px;border-radius:18px;background:rgba(0,0,0,.22);border:1px solid var(--stroke);flex-wrap:wrap}
 body[data-th="carta"] .seg{background:rgba(255,255,255,.55)}
+a.seg-btn{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;box-sizing:border-box}
 .seg-btn{flex:1;padding:11px 6px;border-radius:14px;border:none;cursor:pointer;background:transparent;color:var(--muted);font-family:inherit;font-weight:650;font-size:13px;transition:.22s;min-width:62px}
 .seg-btn.on{color:#fff;background:linear-gradient(150deg,rgba(255,255,255,.28),rgba(255,255,255,.1));box-shadow:0 6px 16px -8px rgba(0,0,0,.9),inset 0 1px 0 rgba(255,255,255,.45)}
 body[data-th="carta"] .seg-btn.on{color:#1c1408;background:linear-gradient(150deg,#fff,#f0e6cf)}
@@ -1223,9 +1224,22 @@ function publish(){if(!live.on)return;try{fetch(NTFY+'scorely-'+live.code,{metho
 function broadcast(){if(!live.on)return;clearTimeout(live.timer);const m=state.match;live.timer=setTimeout(publish,m&&m.winner!==null?0:700)}
 function startLive(){live.code=newCode();live.on=true;publish()}
 function stopLive(){clearTimeout(live.timer);live.on=false;live.code='';render()}
-function copyLive(){if(navigator.clipboard)navigator.clipboard.writeText(liveLink()).then(()=>alert('Link copiato!'))}
-function shareLive(){const d={title:'Guarda la partita',text:'Segui la partita in diretta su Scorely! Codice: '+live.code,url:liveLink()};if(navigator.share)navigator.share(d).catch(()=>{});else copyLive()}
-function liveHTML(){if(!live.on)return `<button class="btn" data-action="goLive">📡 Condividi in diretta</button>`;return `<div class="live-box"><div class="live-code">${live.code}</div><small>Gli spettatori ricevono ogni punto in tempo reale</small><div class="two" style="margin-top:6px"><button class="btn ghost" data-action="copyLive">Copia link</button><button class="btn ghost" data-action="shareLive">Invia</button></div><button class="btn danger" data-action="stopLive">Interrompi diretta</button></div>`}
+/* Inviti: link WhatsApp diretto (wa.me) come vero <a href>: il tap apre
+   WhatsApp con testo e link gia' precompilati, senza passare dal foglio di
+   condivisione del sistema (su iOS/PWA navigator.share verso WhatsApp
+   perdeva l'invito e bisognava aprire WhatsApp a mano). Il link stanza va
+   dentro il testo: alcune app scartano il campo url separato. */
+const waLink=text=>'https://wa.me/?text='+encodeURIComponent(text);
+function copyText(t,ok){const done=()=>toast(ok||'Link copiato!');
+if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(done).catch(()=>copyTextFallback(t,done));return}
+copyTextFallback(t,done)}
+function copyTextFallback(t,done){try{const ta=document.createElement('textarea');ta.value=t;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.focus();ta.select();const ok=document.execCommand('copy');ta.remove();if(ok){done();return}}catch(e){}
+prompt('Copia il link:',t)}
+function shareText(title,text,onFail){if(navigator.share){navigator.share({title,text}).catch(e=>{if(!e||e.name!=='AbortError')onFail()})}else onFail()}
+const liveInviteText=()=>'📡 Segui la partita in diretta su Scorely!\nTocca il link per guardare:\n'+liveLink()+'\nCodice diretta: '+live.code;
+function copyLive(){copyText(liveLink())}
+function shareLive(){shareText('Guarda la partita',liveInviteText(),copyLive)}
+function liveHTML(){if(!live.on)return `<button class="btn" data-action="goLive">📡 Condividi in diretta</button>`;return `<div class="live-box"><div class="live-code">${live.code}</div><small>Gli spettatori ricevono ogni punto in tempo reale</small><div class="two" style="margin-top:6px"><a class="btn ghost" style="display:inline-flex;align-items:center;justify-content:center;text-decoration:none;box-sizing:border-box" href="${waLink(liveInviteText())}" target="_blank" rel="noopener">💬 WhatsApp</a><button class="btn ghost" data-action="shareLive">📤 Invia</button></div><button class="btn ghost" data-action="copyLive">Copia link</button><button class="btn danger" data-action="stopLive">Interrompi diretta</button></div>`}
 function safeSnapshot(d){
 if(!d||d.t!=='s')return null;
 if(!d.m||!d.sport)return {t:'s',m:null,sport:null};
@@ -1471,11 +1485,14 @@ pgNew();
 function pgNewUser(){if(pg.game==='monopoli'&&pg.mp&&pg.mp.winner===null&&pg.mp.tc>0&&!confirm('Iniziare una nuova partita a Monopoli? Quella in corso verrà persa.'))return;if(pg.game==='monopoli')pg._mpForce=true;if(N2.on){if(N2.role!=='host'||!N2.started)return;N2.ended=false;pgNew();return}if(pg.mode==='online'){if(!net.ready)return;netPub({t:'new'})}pgNew()}
 function pgPanel(){
 const el=document.getElementById('pg');if(!el||!state.match)return;
-el.innerHTML=`<div class="pg-top"><button data-action="pgClose">✕</button><b>${esc(getSport(state.match.sportId).name)}</b><span></span></div><div class="pg-body">${net.role==='host'&&net.code?`<div class="sc-info">Codice stanza</div><div class="live-code">${net.code}</div><div class="sk-b"><button class="seg-btn" data-action="netShare">📤 Invia link</button><button class="seg-btn" data-action="netCopy">Copia link</button></div><div class="n2hint">Manda il link al tuo amico: toccandolo entra da solo.</div>`:`<div class="n2hint">Gioca contro un amico a distanza.</div><button class="cta" style="max-width:600px" data-action="netHost">Crea stanza</button>`}</div><div class="pg-bar"><button class="mini" data-action="pgMode" data-v="easy">✕ Annulla</button></div>`;
+el.innerHTML=`<div class="pg-top"><button data-action="pgClose">✕</button><b>${esc(getSport(state.match.sportId).name)}</b><span></span></div><div class="pg-body">${net.role==='host'&&net.code?`<div class="sc-info">Codice stanza</div><div class="live-code">${net.code}</div>${netShareBtns()}<div class="n2hint">Tocca “Invita su WhatsApp”, scegli la chat e invia: il tuo amico entra toccando il link.</div>`:`<div class="n2hint">Gioca contro un amico a distanza.</div><button class="cta" style="max-width:600px" data-action="netHost">Crea stanza</button>`}</div><div class="pg-bar"><button class="mini" data-action="pgMode" data-v="easy">✕ Annulla</button></div>`;
 }
 const netLink=()=>location.href.split('#')[0]+'#room='+(N2.on?N2.code:net.code);
-function netShare(){const g=getSport(state.match.sportId).name,c=N2.on?N2.code:net.code,d={title:'Giochiamo a '+g,text:`Sfidami a ${g} su Scorely! Codice stanza: ${c}`,url:netLink()};if(navigator.share)navigator.share(d).catch(()=>{});else netCopy()}
-function netCopy(){if(navigator.clipboard)navigator.clipboard.writeText(netLink()).then(()=>toast('Link copiato!'))}
+function netInviteText(){const g=getSport(state.match.sportId).name,c=N2.on?N2.code:net.code;
+return '🎮 Sfidami a '+g+' su Scorely!\nTocca il link per entrare nella stanza:\n'+netLink()+'\nCodice stanza: '+c}
+function netShareBtns(){return `<div class="sk-b"><a class="seg-btn" href="${waLink(netInviteText())}" target="_blank" rel="noopener">💬 Invita su WhatsApp</a><button class="seg-btn" data-action="netShare">📤 Altro…</button><button class="seg-btn" data-action="netCopy">Copia link</button></div>`}
+function netShare(){shareText('Giochiamo a '+getSport(state.match.sportId).name,netInviteText(),netCopy)}
+function netCopy(){copyText(netLink())}
 function roomMake(id){const s=getSport(id);state.onlPick=false;state.setup={sportId:id,goal:(s.goals||[])[0]||0,players:2,n0:'',n1:'',play:'play',setsToWin:2,target:11};state.match=createMatch(s,state.setup);state.match.names[0]=savedName()||'Giocatore 1';state.screen='match';state.sheet=false;save();render();openPg();pgSetMode('online');netHost()}
 function roomMake2Go(id,n){
 const s=getSport(id);state.onlPick=false;state.onlSeats=null;
@@ -1636,7 +1653,7 @@ const el=document.getElementById('pg');if(!el||!state.match)return;
 const s=getSport(pg.game),g=N2GAMES[pg.game];let body;
 if(N2.prep&&!N2.on){const o=Array.from({length:g.max-g.min+1},(_,i)=>g.min+i);
 body=`<div class="sc-info">Quanti giocatori in stanza?</div><div class="seg">${o.map(n=>`<button class="seg-btn ${N2.prepN===n?'on':''}" data-action="n2seats" data-v="${n}">${n}</button>`).join('')}</div><button class="cta" style="max-width:600px" data-action="n2host">🌐 Crea stanza</button><div class="n2hint">Condividi il codice: gli amici entrano dalla home con “Entra”.</div>`}
-else if(N2.role==='host'){body=`<div class="sc-info">Codice stanza</div><div class="live-code">${N2.code}</div><div class="sk-b"><button class="seg-btn" data-action="netShare">📤 Invia link</button><button class="seg-btn" data-action="netCopy">Copia link</button></div><div class="n2r">${N2.names.map((n,i)=>`<span class="${i===0?'me':N2.cpu[i]?'wait':''}">${i===0?'👑 ':''}${esc(n||'Posto '+(i+1)+' · libero')}</span>`).join('')}</div>${N2.started?'':`<button class="cta" style="max-width:600px" data-action="n2start">▶ Avvia partita (${N2.humans()} giocatori)</button><div class="n2hint">Servono almeno 2 umani. Chi esce viene sostituito dal computer.</div>`}`}
+else if(N2.role==='host'){body=`<div class="sc-info">Codice stanza</div><div class="live-code">${N2.code}</div>${netShareBtns()}<div class="n2hint">Tocca “Invita su WhatsApp”, scegli la chat e invia: gli amici entrano toccando il link.</div><div class="n2r">${N2.names.map((n,i)=>`<span class="${i===0?'me':N2.cpu[i]?'wait':''}">${i===0?'👑 ':''}${esc(n||'Posto '+(i+1)+' · libero')}</span>`).join('')}</div>${N2.started?'':`<button class="cta" style="max-width:600px" data-action="n2start">▶ Avvia partita (${N2.humans()} giocatori)</button><div class="n2hint">Servono almeno 2 umani. Chi esce viene sostituito dal computer.</div>`}`}
 else{body=`<div class="sc-info">Stanza ${N2.code} · ${esc(s.name)}</div><div class="n2r">${(N2.rosterNames||[]).map((n,i)=>`<span class="${i===N2.seat?'me':n?'':'wait'}">${esc(n||'Libero')}</span>`).join('')}</div><div class="n2hint"><span class="n2dot"></span>${N2.started?'Sincronizzo la partita…':N2.seatKnown?'In attesa che l’host avvii…':'Entro nella stanza…'}</div>`}
 el.innerHTML=`<div class="pg-top"><button data-action="pgClose">✕</button><b>${esc(s.name)} · Online</b><span class="tbtns"><button data-action="snd">${SND.on?'🔊':'🔇'}</button></span></div><div class="pg-body">${body}</div><div class="pg-bar"><button class="mini" data-action="rules">📖 Regole</button>${N2.on?'':'<button class="mini" data-action="pgMode" data-v="easy">✕ Annulla</button>'}<button class="mini" data-action="pgClose">✕ Esci</button></div>`;
 };
