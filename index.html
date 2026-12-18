@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#04180f">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="description" content="Scorely: segnapunti sport, carte online, solitario, blackjack, Monopoli. Funziona anche offline.">
+<meta name="description" content="Scorely: segnapunti sport, carte online, blackjack, baccarat, rubamazzetto, solitario, Monopoli. Funziona anche offline.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -650,8 +650,10 @@ const GAMES=[
 ['skyjo','Skyjo','diamond','carte',7,[5,10,15,20,30],[100],{minP:2,maxP:8,low:true}],
 ['phase10','Phase 10','cards','carte',10,[5,10,15,20,25],null,{minP:2,maxP:6,low:true}],
 ['poker','Poker (fiches)','chip','carte',4,[-1000,-500,-100,-50,50,100,500,1000],null,{minP:2,maxP:9,start:1000}],
-['blackjack','Blackjack (21)','chip','carte',8,[10,25,50,100],null,{start:1000}],
-['settemezzo','Sette e mezzo','spade','carte',3,[10,25,50,100],null,{start:500}],
+['blackjack','Blackjack (21)','chip','carte',8,[10,25,50,100],null,{minP:2,maxP:6,start:1000}],
+['baccarat','Baccarat','chip','carte',6,[10,25,50,100],null,{minP:1,maxP:6,start:1000}],
+['rubamazzetto','Rubamazzetto','cards','carte',9,[1,2,3],[21,41],{minP:2,maxP:4}],
+['settemezzo','Sette e mezzo','spade','carte',3,[10,25,50,100],null,{minP:2,maxP:6,start:500}],
 ['solitario','Solitario Klondike','cards','carte',5,[1],null,{minP:1,maxP:1}],
 ['memory','Memory','star','tavolo',9,[1],null,{minP:1,maxP:4}],
 ['scacchi','Scacchi','pawn','tavolo',9,[1],[3,5,7]],
@@ -685,7 +687,7 @@ const GAMES=[
 ['cornhole','Cornhole','target','sport',1,[1,2,3],[21]],
 ['freccette','Freccette 501','target','sport',4,[-20,-26,-40,-60,-100],null,{minP:2,maxP:6,start:501,down:true}]];
 GAMES.forEach(g=>{const [id,name,icon,cat,pi,steps,goals,o]=g,c=COLORS[pi%COLORS.length];DEFAULT_SPORTS.push(Object.assign({id,name,icon,cat,c1:c.c1,c2:c.c2,mode:'simple',steps},goals?{goals}:{},o||{}))});
-const EMO={solitario:'🃏',blackjack:'🂡',settemezzo:'🎴',memory:'🧠',monopoli:'🏙️'};
+const EMO={solitario:'🃏',blackjack:'🂡',baccarat:'🎰',rubamazzetto:'💥',settemezzo:'🎴',memory:'🧠',monopoli:'🏙️'};
 /* SUONI + MUSICA */
 const SND={on:true,ctx:null},MUS={on:true,n:null};
 try{SND.on=localStorage.getItem('scorely_snd')!=='0';MUS.on=localStorage.getItem('scorely_mus')!=='0'}catch(e){}
@@ -725,6 +727,8 @@ scacchi:[{k:'hints',t:'b',def:true,l:'Mostra mosse legali'}],
 solitario:[{k:'draw',t:'o',o:[1,3],def:1,l:'Pesca dal mazzo'},{k:'vegas',t:'b',def:false,l:'Punteggio Vegas',d:'Punti solo per le fondazioni, riciclo penalizzato'}],
 blackjack:[{k:'soft17',t:'b',def:false,l:'Banco pesca su soft 17'},{k:'pays',t:'o',o:[1.5,1.2],def:1.5,l:'Blackjack paga (x)'},{k:'decks',t:'o',o:[1,4,6],def:4,l:'Mazzi'}],
 settemezzo:[{k:'matta',t:'b',def:true,l:'Matta (Re di denari jolly)'},{k:'bank75',t:'b',def:true,l:'Il banco si ferma a 7½'}],
+baccarat:[{k:'tie',t:'o',o:[8,9],def:8,l:'Pari paga (x)'}],
+rubamazzetto:[{k:'stealFirst',t:'b',def:true,l:'Furto prioritario',d:'Se puoi rubare un mazzetto e catturare dal tavolo, rubi'}],
 memory:[{k:'size',t:'o',o:[4,6],def:4,l:'Griglia (4×4 / 6×6)'},{k:'theme',t:'o',o:['giochi','frutta','animali'],def:'giochi',l:'Simboli'}],
 monopoli:[{k:'players',t:'o',o:[2,3,4,5,6],def:4,l:'Giocatori'},{k:'humans',t:'o',o:[1,2,3,4],def:1,l:'Umani (hotseat)'},{k:'cash',t:'o',o:[1500,2500,3000],def:1500,l:'Capitale iniziale'},{k:'auction',t:'b',def:true,l:'Aste'},{k:'park',t:'b',def:false,l:'Parcheggio gratuito ricco'},{k:'quad',t:'b',def:false,l:'Affitto quadruplo'},{k:'fast',t:'b',def:false,l:'Partita rapida (12 giri)'}]
 };
@@ -1080,16 +1084,21 @@ case 'solStock':solStock();break;
 case 'solTap':solTap(el.dataset.t,+el.dataset.i,+el.dataset.k);break;
 case 'solUndo':solUndo();break;
 case 'solAuto':solAutoSolve();break;
-case 'bjChip':pg.bj.bet=+el.dataset.v;SFX.coin();pgDraw();break;
-case 'bjDeal':bjDeal();break;
-case 'bjAct':bjAct(el.dataset.v);break;
-case 'bjNext':bjNewHand();break;
-case 'smBet':pg.sm.bet=+el.dataset.v;SFX.coin();pgDraw();break;
-case 'smDeal':smDeal();break;
-case 'smHit':smHit();break;
-case 'smStand':smStand();break;
-case 'smNext':smNewHand();break;
-case 'mmTap':mmTap(+el.dataset.i);break;
+case 'bjChip':if(pg.bj&&pg.bj.multi)bjMBet(0,+el.dataset.v);else{pg.bj.bet=+el.dataset.v;SFX.coin();pgDraw()}break;
+case 'bjDeal':if(pg.bj&&pg.bj.multi)bjMReady(0);else bjDeal();break;
+case 'bjAct':if(pg.bj&&pg.bj.multi)bjMAct(0,el.dataset.v);else bjAct(el.dataset.v);break;
+case 'bjNext':if(pg.bj&&pg.bj.multi)bjMNext(0);else bjNewHand();break;
+case 'bcChip':bcBet(0,+el.dataset.v);break;
+case 'bcChoice':bcChoice(0,el.dataset.v);break;
+case 'bcDeal':bcReady(0);break;
+case 'bcNext':bcNext(0);break;
+case 'rmTap':rmTap(+el.dataset.i,0);break;
+case 'smBet':if(pg.sm&&pg.sm.multi)smMBet(0,+el.dataset.v);else{pg.sm.bet=+el.dataset.v;SFX.coin();pgDraw()}break;
+case 'smDeal':if(pg.sm&&pg.sm.multi)smMReady(0);else smDeal();break;
+case 'smHit':if(pg.sm&&pg.sm.multi)smMAct(0,'h');else smHit();break;
+case 'smStand':if(pg.sm&&pg.sm.multi)smMAct(0,'s');else smStand();break;
+case 'smNext':if(pg.sm&&pg.sm.multi)smMNext(0);else smNewHand();break;
+case 'mmTap':mmTap(+el.dataset.i,0);break;
 case 'mpRoll':mpRoll();break;
 case 'mpBuy':mpBuy();break;
 case 'mpDecline':mpDecline();break;
@@ -1282,8 +1291,8 @@ function goalSetup(c,s){if(!s.goals)return '';return `<div class="fld"><span>Obi
 function multiSetup(c,s){const o=Array.from({length:s.maxP-s.minP+1},(_,i)=>s.minP+i);return `<div class="fld"><span>Numero di giocatori</span><div class="seg">${o.map(n=>`<button class="seg-btn ${c.players===n?'on':''}" data-action="players" data-v="${n}">${n}</button>`).join('')}</div></div>${s.minP===1?'':`<div class="fld"><span>Giocatori</span>${Array.from({length:c.players},(_,i)=>`<input data-sname="${i}" maxlength="20" placeholder="Giocatore ${i+1}" value="${esc(c['n'+i]||'')}" style="margin-bottom:8px">`).join('')}</div>`}`}
 function multiBoard(m){return `<div class="mlist">${m.names.map((n,i)=>`<div class="mrow glass ${m.winner===i?'won':''}"><div class="mtop"><span class="pname">${esc(n)}</span><span class="mbig">${m.score[i]}</span></div><div class="steps">${(m.steps||[1]).map(s=>`<button data-action="point" data-p="${i}" data-step="${s}">${s>0?'+':''}${s}</button>`).join('')}</div></div>`).join('')}</div>`}
 function finishSimple(m){const sc=m.score,ref=(m.low||m.down)?Math.min(...sc):Math.max(...sc),l=sc.map((v,i)=>v===ref?i:-1).filter(i=>i>=0);if(l.length!==1){alert('Punteggio in parità: non c’è un solo vincitore.');return}if(!confirm('Terminare la partita ora? Vince chi è in vantaggio.'))return;pushHistory(m);m.winner=l[0];logMatch(m);state.sheet=false;save();render()}
-const PLAY={tris:1,forza4:1,dama:1,scopa:1,cirulla:1,scopone:1,backgammon:1,skyjo:1,scacchi:1,scala40:1,briscola:1,tressette:1,othello:1,uno:1,navale:1,poker:1,domino:1,ramino:1,tombola:1,yahtzee:1,arrabbiare:1,cuori:1,monopoli:1,solitario:1,blackjack:1,settemezzo:1,memory:1};
-const N2GAMES={scopa:{min:2,max:2},cirulla:{min:2,max:2},scopone:{min:4,max:4},backgammon:{min:2,max:2},skyjo:{min:2,max:8},briscola:{min:2,max:2},tressette:{min:2,max:2},scala40:{min:2,max:2},ramino:{min:2,max:2},poker:{min:2,max:2},domino:{min:2,max:2},uno:{min:2,max:8},cuori:{min:4,max:4},tombola:{min:2,max:8},yahtzee:{min:2,max:6},arrabbiare:{min:2,max:4}};
+const PLAY={tris:1,forza4:1,dama:1,scopa:1,cirulla:1,scopone:1,backgammon:1,skyjo:1,scacchi:1,scala40:1,briscola:1,tressette:1,othello:1,uno:1,navale:1,poker:1,domino:1,ramino:1,tombola:1,yahtzee:1,arrabbiare:1,cuori:1,monopoli:1,solitario:1,blackjack:1,baccarat:1,rubamazzetto:1,settemezzo:1,memory:1};
+const N2GAMES={scopa:{min:2,max:2},cirulla:{min:2,max:2},scopone:{min:4,max:4},backgammon:{min:2,max:2},skyjo:{min:2,max:8},briscola:{min:2,max:2},tressette:{min:2,max:2},scala40:{min:2,max:2},ramino:{min:2,max:2},poker:{min:2,max:2},domino:{min:2,max:2},uno:{min:2,max:8},cuori:{min:4,max:4},tombola:{min:2,max:8},yahtzee:{min:2,max:6},arrabbiare:{min:2,max:4},blackjack:{min:2,max:6},settemezzo:{min:2,max:6},baccarat:{min:2,max:6},rubamazzetto:{min:2,max:4},memory:{min:2,max:4}};
 const ONLINE2={};Object.keys(N2GAMES).forEach(k=>ONLINE2[k]=1);
 function playSetup(c,s){if(!PLAY[s.id])return '';return `<div class="fld"><span>Come vuoi usarlo?</span><div class="seg"><button class="seg-btn ${c.play==='points'?'on':''}" data-action="playmode" data-v="points">📝 Solo punti</button><button class="seg-btn ${c.play!=='points'?'on':''}" data-action="playmode" data-v="play">🎮 Gioca qui</button></div></div>`}
 const pgST=(f,ms)=>{const e=pg.epoch;return setTimeout(()=>{if(e===pg.epoch)f()},ms*SPD())};
@@ -1326,7 +1335,7 @@ else if(g==='backgammon')bgInit();
 else if(g==='skyjo')sjInit();
 else if(g==='briscola'||g==='tressette')bsInit();else if(g==='othello')otInit();else if(g==='uno')unInit();
 else if(g==='navale')nvInit();else if(g==='poker')pkInit();else if(g==='domino')dtInit();else if(g==='monopoli')mpInit();
-else if(g==='solitario')solInit();else if(g==='blackjack')bjInit();else if(g==='settemezzo')smInit();else if(g==='memory')mmInit();
+else if(g==='solitario')solInit();else if(g==='blackjack')bjInit();else if(g==='baccarat')bcInit();else if(g==='rubamazzetto')rmInit();else if(g==='settemezzo')smInit();else if(g==='memory')mmInit();
 pgDraw();pgAI();
 }
 function pgPlay(i){
@@ -1340,7 +1349,8 @@ pg.turn=1-p;pgDraw();pgAI();
 }
 function pgAI(){
 const g=pg.game;
-if(['monopoli','tombola','yahtzee','arrabbiare','solitario','blackjack','settemezzo','memory'].includes(g))return;
+if(g==='rubamazzetto')return rmCpu();if(g==='memory')return mmCpu();
+if(['monopoli','tombola','yahtzee','arrabbiare','solitario','blackjack','baccarat','settemezzo'].includes(g))return;
 if(g==='dama')return dmAI();if(g==='scopa'||g==='cirulla'||g==='scopone')return scAIgo();if(g==='scacchi')return chAI();
 if(g==='scala40'||g==='ramino')return skAI();if(g==='cuori')return hsAI();if(g==='skyjo')return sjAI();if(g==='backgammon')return bgAI();
 if(g==='briscola'||g==='tressette')return bsAI();if(g==='othello')return otAI();
@@ -1379,7 +1389,7 @@ if(ONLINE2[pg.game]&&(N2.prep||(N2.on&&(!N2.started||(N2.role==='guest'&&!N2.got
 if(pg.mode==='online'&&!net.ready&&!ONLINE2[pg.game]&&!N2.on)return pgPanel();
 const g=pg.game;
 if(g==='monopoli')return mpDraw();if(g==='solitario')return solDraw();if(g==='blackjack')return bjDraw();
-if(g==='settemezzo')return smDraw();if(g==='memory')return mmDraw();
+if(g==='settemezzo')return smDraw();if(g==='baccarat')return bcDraw();if(g==='rubamazzetto')return rmDraw();if(g==='memory')return mmDraw();
 if(g==='scacchi')return chDraw();if(g==='scala40'||g==='ramino')return skDraw();if(g==='tombola')return tbDraw();
 if(g==='othello')return otDraw();if(g==='uno')return unDraw();if(g==='navale')return nvDraw();if(g==='poker')return pkDraw();
 if(g==='yahtzee')return ykDraw();if(g==='arrabbiare')return ldDraw();if(g==='cuori')return hsDraw();if(g==='domino')return dtDraw();
@@ -1388,10 +1398,10 @@ if(g==='skyjo')return sjDraw();
 if(g==='briscola'||g==='tressette')return bsDraw();if(g==='dama')return dmDraw();if(g==='scopa'||g==='cirulla'||g==='scopone')return scDraw();
 return pgDrawGrid();
 }
-function pgScoreHTML(){const m=state.match;return `<div class="pg-score ${m.names.length>2?'many':''}">${m.names.map((_,i)=>`<div class="${(pg.game==='monopoli'?(pg.mp&&pg.mp.turn===i):pg.turn===i)&&!pg.over?'on':''}"><span>${esc(pgName(i))}</span><big>${['monopoli','blackjack','settemezzo','poker'].includes(pg.game)?'€'+m.score[i]:m.score[i]}</big></div>`).join('')}</div>`}
+function pgScoreHTML(){const m=state.match;return `<div class="pg-score ${m.names.length>2?'many':''}">${m.names.map((_,i)=>`<div class="${(pg.game==='monopoli'?(pg.mp&&pg.mp.turn===i):pg.turn===i)&&!pg.over?'on':''}"><span>${esc(pgName(i))}</span><big>${['monopoli','blackjack','baccarat','settemezzo','poker'].includes(pg.game)?'€'+m.score[i]:m.score[i]}</big></div>`).join('')}</div>`}
 function pgModeSel(){
 if(pg.mode==='online'&&(net.ready||N2.started))return '';
-const only={scopa:1,cirulla:1,scopone:1,scopone:1,backgammon:1,skyjo:1,scala40:1,briscola:1,tressette:1,uno:1,navale:1,poker:1,domino:1,ramino:1,tombola:1,yahtzee:1,arrabbiare:1,cuori:1,monopoli:1,blackjack:1,settemezzo:1,solitario:1,memory:1};
+const only={scopa:1,cirulla:1,scopone:1,scopone:1,backgammon:1,skyjo:1,scala40:1,briscola:1,tressette:1,uno:1,navale:1,poker:1,domino:1,ramino:1,tombola:1,yahtzee:1,arrabbiare:1,cuori:1,monopoli:1,blackjack:1,baccarat:1,rubamazzetto:1,settemezzo:1,solitario:1,memory:1};
 const opts=pg.game==='uno'?[['pvp','👥 2 giocatori'],['easy','🤖 Facile'],['hard','🤖 Difficile'],['online','🌐 Online']]:ONLINE2[pg.game]?[['easy','🤖 Facile'],['hard','🤖 Difficile'],['online','🌐 Online']]:only[pg.game]?[['easy','🤖 Facile'],['hard','🤖 Difficile']]:[['pvp','👥 2 giocatori'],['easy','🤖 Facile'],['hard','🤖 Difficile'],['online','🌐 Online']];
 return `<select class="pg-sel" id="pgModeSel">${opts.map(([v,l])=>`<option value="${v}" ${pg.mode===v?'selected':''}>${l}</option>`).join('')}</select>`;
 }
@@ -1462,7 +1472,7 @@ if(savedName()||nameSkipped())return '';
 return `<div class="overlay"><div class="win-card glass" style="max-width:340px"><div class="trophy">👋</div><h2>Benvenuto su Scorely</h2><p>Come ti chiami? Il nome verrà usato nelle stanze online e nei punteggi. Puoi cambiarlo quando vuoi nelle impostazioni.</p><input id="welcomeName" class="search" maxlength="20" placeholder="Il tuo nome" autocomplete="off" style="width:100%;margin:6px 0 4px;text-align:center"><p style="margin:8px 0 0">Scegli anche il tuo avatar:</p>${avatarGrid(welcomeAv,'welcomeAv')}<button class="btn" data-action="welcomeSave">Iniziamo 🎮</button><button class="btn ghost" data-action="welcomeSkip">Salta per ora</button></div></div>`;
 }
 const netBadge=()=>N2.on?N2.badge():(pg.mode!=='online'||!net.ready)?'':net.left?'⚪':net.conn===false?'🟡':'🟢';
-const turnMsg=()=>(N2.on&&N2.pending)?'⏳ Mossa inviata…':pg.msg||(pg.mode==='online'?(pg.turn===pg.me?'🟢 Tocca a te!':'⏳ Aspetta '+esc(pgName(pg.turn))+'…'):'Tocca a '+esc(pgName(pg.turn)));
+const turnMsg=()=>(N2.on&&N2.pending)?'⏳ Mossa inviata…':(pg.msg?esc(pg.msg):'')||(pg.mode==='online'?(pg.turn===pg.me?'🟢 Tocca a te!':'⏳ Aspetta '+esc(pgName(pg.turn))+'…'):'Tocca a '+esc(pgName(pg.turn)));
 const netReact=()=>(pg.mode==='online'&&(net.ready||(N2.on&&N2.started))&&!net.left&&!N2.hostLeft)?'<div class="sk-b">'+['👍','😂','😮','🔥','🤝'].map(e=>`<button class="seg-btn" data-action="react" data-v="${e}">${e}</button>`).join('')+'</div>':'';
 function netPub(o){if(!net.code)return;try{fetch(NTFY+'scorelyg-'+net.code,{method:'POST',body:JSON.stringify(Object.assign({r:net.role,n:++net.seq},o))}).catch(()=>{})}catch(e){}}
 function netSub(fn){
@@ -1568,32 +1578,48 @@ state.match=createMatch(s,state.setup);state.match.names=N2.names.map((x,i)=>x||
 state.screen='match';state.sheet=false;save();render();
 const es=new EventSource(NTFY+'scorelym-'+N2.code+'/sse?since=latest');N2.es=es;
 es.onopen=()=>{N2.conn=true;pgDraw()};es.onerror=()=>{N2.conn=false;pgDraw()};
-es.onmessage=e=>{const p=parseNtfy(e);if(!p)return;const d=p.d;if(!isUid(d.u)||d.u===N2.uid||!validSeq(d.n)||!['join2','act','sync2','bye2','emo','seek2'].includes(d.t))return;const k=d.u+d.n;if(N2.seen[k])return;N2.seen[k]=1;N2.hostOn(d)};
+es.onmessage=e=>{const p=parseNtfy(e);if(!p)return;const d=p.d;if(!isUid(d.u)||d.u===N2.uid||!validSeq(d.n)||!['join2','act','sync2','bye2','emo','seek2'].includes(d.t))return;const k=d.u+d.n;if(N2.seen[k])return;N2.seen[k]=1;N2.lastSeen=N2.lastSeen||{};N2.lastSeen[d.u]=Date.now();N2.hostOn(d)};
 N2.announce();clearInterval(N2.hiTimer);N2.hiTimer=setInterval(()=>N2.announce(),4000);N2.saveRoom();
 pgDraw();toast('🌐 Stanza creata: condividi il codice!');
 };
 N2.hostOn=function(d){
 if(d.t==='seek2'){N2.announce();if(N2.started&&N2.uids[d.u]!==undefined){N2.pub({t:'roster2',roster:N2.roster(),seats:N2.seats,started:true});N2.queueView(true)}return}
 if(d.t==='join2'){
-if(N2.uids[d.u]!==undefined){N2.pub({t:'roster2',roster:N2.roster(),seats:N2.seats,started:N2.started});if(N2.started)N2.queueView(true);return}
+if(N2.uids[d.u]!==undefined){N2.cpu[N2.uids[d.u]]=false;N2.names[N2.uids[d.u]]=N2.names[N2.uids[d.u]].replace(' 🤖','');state.match.names[N2.uids[d.u]]=N2.names[N2.uids[d.u]];N2.pub({t:'roster2',roster:N2.roster(),seats:N2.seats,started:N2.started});if(N2.started){N2.pub({t:'start2',game:N2.game,seats:N2.seats,names:N2.names,cpu:N2.cpu,roster:N2.roster()});N2.queueView(true)}return}
 if(N2.started){N2.pub({t:'full2',to:d.u});return}
 let seat=-1;const taken=Object.values(N2.uids);for(let i=1;i<N2.seats;i++)if(!taken.includes(i)){seat=i;break}
 if(seat<0){N2.pub({t:'full2',to:d.u});return}
 N2.uids[d.u]=seat;N2.cpu[seat]=false;N2.names[seat]=cleanName(d.name,'Ospite');state.match.names[seat]=N2.names[seat];
 N2.pub({t:'roster2',roster:N2.roster(),seats:N2.seats,started:false});N2.saveRoom();SFX.join();toast('🌐 '+N2.names[seat]+' è entrato');save();render();pgDraw();
-}else if(d.t==='act'){const s=N2.uids[d.u];if(s===undefined||!N2.started||N2.ended)return;if(!N2_SEND[N2.game]||!N2_SEND[N2.game][d.a])return;n2dispatch(d,s)}
+}else if(d.t==='act'){const s=N2.uids[d.u];if(s===undefined||!N2.started||N2.ended)return;if(!N2_SEND[N2.game]||!N2_SEND[N2.game][d.a])return;
+if(d.i!==undefined&&(!Number.isInteger(d.i)||d.i<0||d.i>99))return;
+if(d.id!==undefined&&!Number.isInteger(d.id))return;
+if(d.ids!==undefined&&(!Array.isArray(d.ids)||d.ids.length>14||!d.ids.every(x=>Number.isInteger(x))))return;
+const vok={pkAct:['f','c','r','a'],dtSide:['l','r'],dtDrop:['l','r'],bjAct:['h','s','d','p'],bcChoice:['p','b','t']};
+if(vok[d.a]&&!vok[d.a].includes(d.v))return;
+if(d.a==='ykPick'&&!YC.some(c=>c[0]===d.v))return;
+if(d.a==='unColor'&&(!Number.isInteger(d.i)||d.i<0||d.i>3))return;
+n2dispatch(d,s)}
 else if(d.t==='sync2'){if(N2.uids[d.u]!==undefined)N2.queueView(true)}
 else if(d.t==='bye2'){
-const s=N2.uids[d.u];if(s===undefined)return;delete N2.uids[d.u];
+const s=N2.uids[d.u];if(s===undefined)return;
 if(N2.started){N2.cpu[s]=true;N2.names[s]=N2.names[s].replace(' 🤖','')+' 🤖';state.match.names[s]=N2.names[s];toast(N2.names[s]+' · continua il computer');
 if(pg.sc&&pg.sc.pend&&pg.sc.pend.p===s)pg.sc.pend=null;if(pg.dt&&pg.dt.pend&&pg.dt.pend.p===s)pg.dt.pend=null;
-if(pg.sk&&pg.turn===s)pg.sk.phase='draw';if(pg.un&&pg.un.ask&&pg.un.ask.p===s)pg.un.ask=null;if(pg.hs&&pg.hs.passPhase)hsPassMaybe();N2.kick()}
+if(pg.sk&&pg.turn===s)pg.sk.phase='draw';if(pg.un&&pg.un.ask&&pg.un.ask.p===s)pg.un.ask=null;if(pg.hs&&pg.hs.passPhase)hsPassMaybe();N2.kickPhases();N2.kick()}
 else{N2.cpu[s]=true;N2.names[s]='';state.match.names[s]='Computer '+(s+1)}
 N2.pub({t:'roster2',roster:N2.roster(),seats:N2.seats,started:N2.started});save();render();pgDraw();
 }else if(d.t==='emo'&&isReaction(d.e)){const s=N2.uids[d.u];if(s===undefined)return;toast((N2.names[s]||'Ospite')+': '+d.e);SFX.tap()}
 };
 N2.kick=function(){if(!N2.started||pg.over)return;const g=pg.game,t=pg.turn;if(!N2.cpu[t])return;
-if(g==='scopa'||g==='cirulla'||g==='scopone')scAIgo();else if(g==='skyjo')sjAI();else if(g==='backgammon')bgAI();else if(g==='briscola'||g==='tressette')bsAI();else if(g==='scala40'||g==='ramino')skAI();else if(g==='poker')pkAI();else if(g==='domino')dtAI();else if(g==='uno')unAI();else if(g==='cuori')hsAI();else if(g==='yahtzee')ykCPU();else if(g==='arrabbiare')ldCPU(t)};
+if(g==='scopa'||g==='cirulla'||g==='scopone')scAIgo();else if(g==='skyjo')sjAI();else if(g==='backgammon')bgAI();else if(g==='briscola'||g==='tressette')bsAI();else if(g==='scala40'||g==='ramino')skAI();else if(g==='poker')pkAI();else if(g==='domino')dtAI();else if(g==='uno')unAI();else if(g==='cuori')hsAI();else if(g==='yahtzee')ykCPU();else if(g==='arrabbiare'){if(pg.ld.phase==='move'&&pg.ld.moves.length)ldMove(t,ldPick(t));else ldCPU(t)}
+else if(g==='blackjack'){bjMCpuBet();bjMCpu()}else if(g==='settemezzo'){smMCpuBet();smMCpu()}
+else if(g==='baccarat')bcCpuBet();else if(g==='rubamazzetto')rmCpu();else if(g==='memory')mmCpu()};
+N2.kickPhases=function(){if(!N2.started||pg.over)return;
+if(pg.game==='skyjo'&&pg.sj&&pg.sj.phase==='flip'){let ch=false;
+pg.sj.grid.forEach((_,q)=>{if(N2.cpu[q]&&sjFlipped(q)<2){sjCpuFlip(q);ch=true}});
+if(ch){sjStartCheck();pgDraw()}}
+if(['blackjack','settemezzo','baccarat'].includes(pg.game))N2.kick();
+if(pg.game==='memory')mmCpu()};
 N2.start=function(){
 if(N2.humans()<2){toast('Serve almeno un amico in stanza per giocare online');return}
 for(let i=1;i<N2.seats;i++)if(N2.cpu[i])N2.names[i]='Computer '+(i+1);
@@ -1603,12 +1629,12 @@ N2.pub({t:'start2',game:N2.game,seats:N2.seats,names:N2.names,cpu:N2.cpu,roster:
 N2.guestJoin=function(hi,code,es){
 try{net.es&&net.es.close()}catch(e){}net.es=null;net.code='';net.ready=false;N2.reset();
 N2.on=true;N2.role='guest';N2.game=hi.game;N2.seats=hi.seats;N2.code=code;N2.uid=n2uid();N2.hostUid=hi.u;N2.joinAt=Date.now();
-N2.rosterNames=Array.from({length:hi.seats},(_,i)=>i===0?(hi.host||'Host'):'');
+N2.lastHostAt=Date.now();N2.rosterNames=Array.from({length:hi.seats},(_,i)=>i===0?(hi.host||'Host'):'');
 const s=getSport(hi.game);state.setup={sportId:hi.game,goal:hi.goal||(s.goals||[])[0]||0,players:hi.seats,play:'play',setsToWin:2,target:11};
 state.match=createMatch(s,state.setup);state.match.names=N2.rosterNames.map(x=>x||'…');
 state.screen='match';state.sheet=false;save();render();openPg();pg.mode='online';pg.me=0;N2.es=es;
 es.onopen=()=>{N2.conn=true;pgDraw()};es.onerror=()=>{N2.conn=false;pgDraw()};
-es.onmessage=e=>{const p=parseNtfy(e);if(!p)return;const d=p.d;if(!isUid(d.u)||d.u===N2.uid||!validSeq(d.n)||!['roster2','full2','start2','bye2','emo'].includes(d.t))return;if(p.ev.time&&p.ev.time*1000<N2.joinAt-3000)return;const k=d.u+d.n;if(N2.seen[k])return;N2.seen[k]=1;N2.guestOn(d)};
+es.onmessage=e=>{const p=parseNtfy(e);if(!p)return;const d=p.d;if(!isUid(d.u)||d.u===N2.uid||!validSeq(d.n)||!['roster2','full2','start2','bye2','emo','hi2'].includes(d.t))return;if(p.ev.time&&p.ev.time*1000<N2.joinAt-3000)return;const k=d.u+d.n;if(N2.seen[k])return;N2.seen[k]=1;if(d.u===N2.hostUid)N2.lastHostAt=Date.now();N2.guestOn(d)};
 const esS=new EventSource(NTFY+'scorelyms-'+code+'/sse?since=latest');N2.esS=esS;
 esS.onmessage=e=>{const p=parseNtfy(e);if(!p)return;const d=p.d;if(d.t!=='v2'||!N2.started)return;
 const priv=d.one!==undefined?(d.one===N2.seat?d.v:null):(d.p&&typeof d.p==='object'?d.p[N2.seat]:null);
@@ -1616,6 +1642,8 @@ if(!priv||typeof priv!=='object'||!d.sh||typeof d.sh!=='object')return;
 if(!Array.isArray(d.sh.n)||d.sh.n.length!==N2.seats||!Array.isArray(d.sh.sc)||d.sh.sc.length!==N2.seats)return;
 if(!d.sh.sc.every(v=>finiteNum(v,-100000,100000)))return;
 if(!Number.isInteger(d.sh.turn)||d.sh.turn<0||d.sh.turn>=N2.seats)return;
+if(Number.isInteger(d.sh.seq)){if(d.sh.seq<=(N2.lastViewSeq||0))return;N2.lastViewSeq=d.sh.seq}
+if(typeof d.sh.msg!=='string')d.sh.msg='';else d.sh.msg=d.sh.msg.slice(0,300);
 d.sh.n=d.sh.n.map((n,i)=>cleanName(n,'Giocatore '+(i+1)));
 try{n2apply(d.sh,priv)}catch(_){}};
 N2.pub({t:'join2',name:myName()});
@@ -1645,6 +1673,11 @@ else if(g==='scala40'||g==='ramino'){if(pg.sk.phase==='draw')skDeck(seat);else{p
 else if(g==='poker')pkAct(seat,'c');
 else if(g==='yahtzee'){if(pg.yk.rolls<3)ykRoll(seat);else{const f=YC.map(c=>c[0]).find(c=>pg.yk.sheet[seat][c]===undefined);if(f)ykPick(f,seat)}}
 else if(g==='arrabbiare'){if(pg.ld.phase==='roll')ldRoll(seat);else if(pg.ld.moves.length)ldPegTap(pg.ld.moves[0],seat)}
+else if(g==='blackjack'){if(pg.bj.phase==='bet')bjMReady(seat);else bjMAct(seat,'s')}
+else if(g==='settemezzo'){if(pg.sm.phase==='bet')smMReady(seat);else smMAct(seat,'s')}
+else if(g==='baccarat')bcReady(seat);
+else if(g==='rubamazzetto')rmTap(0,seat);
+else if(g==='memory'){const i=pg.mm.cards.findIndex(c=>!c.up&&!c.done);if(i>=0)mmTap(i,seat)}
 pg.msg='⏱ Tempo scaduto: mossa automatica';N2.queueView(true);
 };
 N2.queueView=function(force){
@@ -1652,6 +1685,7 @@ if(!N2.on||N2.role!=='host'||!N2.started)return;clearTimeout(N2.qt);
 N2.qt=setTimeout(()=>{
 if(!N2.started||!N2.on)return;const v=n2views(),j=JSON.stringify(v);
 if(!force&&j===N2.lastHash)return;N2.lastHash=j;
+N2.viewSeq=(N2.viewSeq||0)+1;v.sh.seq=N2.viewSeq;
 const body=JSON.stringify({t:'v2',sh:v.sh,p:v.p});
 if(body.length<=3800)fetch(NTFY+'scorelyms-'+N2.code,{method:'POST',body}).catch(()=>{});
 else Object.keys(v.p).forEach(s=>{fetch(NTFY+'scorelyms-'+N2.code,{method:'POST',body:JSON.stringify({t:'v2',sh:v.sh,one:+s,v:v.p[s]})}).catch(()=>{})});
@@ -1692,7 +1726,19 @@ uno(sh,s){const u=pg.un,t=u.disc[u.disc.length-1];sh.oc=u.hand.map(h=>h.length);
 cuori(sh,s){const h=pg.hs;sh.tb=h.table.map(c=>c?[c.s,c.r]:null);sh.ld=h.lead;sh.tk=h.took.map(t=>t.map(c=>[c.s,c.r]));sh.br=h.broken;sh.tr=h.trick;sh.lock=h.lock;sh.pass=h.passPhase?1:0;return{h:h.hand[s].map(c=>[c.s,c.r]),oc:h.hand.map(x=>x.length),psel:h.passSels?h.passSels[s].slice():[],prdy:h.passReady&&h.passReady[s]?1:0}},
 tombola(sh,s){const t=pg.tb,set=new Set(t.drawn);sh.dr=t.drawn;sh.won=t.won;sh.paused=t.paused;sh.best=pgPlayers().map(p=>Math.max(...tbRows(p).map(r=>r.filter(x=>set.has(x)).length)));return{cards:t.cards[s].map(c=>c.map(r=>Array.from({length:9},(_,i)=>r[i]===undefined?0:r[i])))}},
 yahtzee(sh,s){const y=pg.yk;sh.dice=y.dice;sh.held=y.held.slice();sh.rolls=y.rolls;sh.sheet=y.sheet;return{}},
-arrabbiare(sh,s){const L=pg.ld;sh.pegs=L.pegs;sh.seat=L.seat;sh.die=L.die;sh.ph=L.phase;return{mv:pg.turn===s?L.moves:[]}}
+arrabbiare(sh,s){const L=pg.ld;sh.pegs=L.pegs;sh.seat=L.seat;sh.die=L.die;sh.ph=L.phase;return{mv:pg.turn===s?L.moves:[]}},
+blackjack(sh,s){const b=pg.bj;sh.ph=b.phase;sh.dl=b.dealer.map((c,i)=>b.phase==='play'&&i===1?null:[c.s,c.r]);
+sh.st=b.seats.map(x=>({bet:x.bet,ready:x.ready?1:0,res:x.res,hands:x.hands.map(h=>({bet:h.bet,done:h.done?1:0,split:h.split?1:0,cards:h.cards.map(c=>[c.s,c.r])}))}));return{}},
+settemezzo(sh,s){const x=pg.sm;sh.ph=x.phase;sh.bank=x.bank.map(c=>[c.s,c.v]);
+sh.st=x.seats.map(y=>({bet:y.bet,ready:y.ready?1:0,done:y.done?1:0,res:y.res,cards:y.cards.map(c=>[c.s,c.v])}));return{}},
+baccarat(sh,s){const b=pg.bc;sh.ph=b.phase;sh.punto=b.punto.map(c=>[c.s,c.r]);sh.banco=b.banco.map(c=>[c.s,c.r]);
+sh.st=b.seats.map(y=>({bet:y.bet,ready:y.ready?1:0,res:y.res,choice:b.phase==='end'?y.choice:null}));
+return{choice:b.seats[s].choice}},
+rubamazzetto(sh,s){const r=pg.rm;sh.tb=r.table.map(c=>[c.s,c.v]);sh.dk=r.deck.length;
+sh.pile=r.pile.map(x=>x.length);sh.top=r.top;sh.oc=r.hand.map(h=>h.length);
+return{h:r.hand[s].map(c=>[c.s,c.v])}},
+memory(sh,s){const m=pg.mm;sh.cards=m.cards.map(c=>({s:(c.up||c.done)?c.s:null,up:c.up?1:0,done:c.done?1:0}));
+sh.open=m.open;sh.tries=m.tries;sh.miss=m.miss;sh.lock=m.lock?1:0;return{}}
 };
 function n2views(){const m=state.match,g=pg.game,t=V('app','turnTimer');
 if(t&&!pg.over)N2.turnEnds=N2.turnEnds||Date.now()+t*1000;
@@ -1720,7 +1766,19 @@ uno(sh,p,R,n,me){pg.un={hand:Array.from({length:n},(_,j)=>j===0?p.h.map(C_un):D(
 cuori(sh,p,R,n,me){pg.hs={hand:Array.from({length:n},(_,j)=>j===0?p.h.map(C_fr):D(p.oc[R(j)])),table:Array.from({length:n},(_,j)=>sh.tb[R(j)]?C_fr(sh.tb[R(j)]):null),lead:(sh.ld-me+n)%n,took:Array.from({length:n},(_,j)=>sh.tk[R(j)].map(C_fr)),broken:sh.br,trick:sh.tr,lock:sh.lock,passPhase:sh.pass,passSel:p.psel||[],passSels:[p.psel||[]],passReady:[!!p.prdy]}},
 tombola(sh,p,R,n){pg.tb={drawn:sh.dr,cards:Array.from({length:n},(_,j)=>j===0?p.cards.map(c=>c.map(r=>r.map(x=>x===0?undefined:x))):null),won:sh.won,best:Array.from({length:n},(_,j)=>sh.best[R(j)]),paused:sh.paused,bag:D(90-sh.dr.length)}},
 yahtzee(sh,p,R,n){pg.yk={dice:sh.dice,held:sh.held,rolls:sh.rolls,sheet:Array.from({length:n},(_,j)=>sh.sheet[R(j)]),roll:false}},
-arrabbiare(sh,p,R,n,me){pg.ld={pegs:Array.from({length:n},(_,j)=>sh.pegs[R(j)]),seat:Array.from({length:n},(_,j)=>sh.seat[R(j)]),die:sh.die,phase:sh.ph,moves:sh.turn===me?p.mv:[],tries:0,roll:false}}
+arrabbiare(sh,p,R,n,me){pg.ld={pegs:Array.from({length:n},(_,j)=>sh.pegs[R(j)]),seat:Array.from({length:n},(_,j)=>sh.seat[R(j)]),die:sh.die,phase:sh.ph,moves:sh.turn===me?p.mv:[],tries:0,roll:false}},
+blackjack(sh,p,R,n){pg.bj={multi:1,deck:[],phase:sh.ph,dealer:sh.dl.map(a=>a?C_fr(a):{s:0,r:1,id:'hole'}),
+seats:Array.from({length:n},(_,j)=>{const x=sh.st[R(j)];return{bet:x.bet,ready:!!x.ready,res:x.res,
+hands:x.hands.map(h=>({bet:h.bet,done:!!h.done,split:!!h.split,cards:h.cards.map(C_fr)}))}})};pg.turn=sh.turn===undefined?pg.turn:pg.turn},
+settemezzo(sh,p,R,n){pg.sm={multi:1,deck:[],phase:sh.ph,bank:sh.bank.map(C_it),
+seats:Array.from({length:n},(_,j)=>{const x=sh.st[R(j)];return{bet:x.bet,ready:!!x.ready,done:!!x.done,res:x.res,cards:x.cards.map(C_it)}})}},
+baccarat(sh,p,R,n){pg.bc={deck:[],phase:sh.ph,punto:sh.punto.map(C_fr),banco:sh.banco.map(C_fr),
+seats:Array.from({length:n},(_,j)=>{const x=sh.st[R(j)];return{bet:x.bet,ready:!!x.ready,res:x.res,choice:j===0?p.choice:(x.choice||'p')}})}},
+rubamazzetto(sh,p,R,n){pg.rm={deck:D(sh.dk),table:sh.tb.map(C_it),
+hand:Array.from({length:n},(_,j)=>j===0?p.h.map(C_it):D(sh.oc[R(j)])),
+pile:Array.from({length:n},(_,j)=>D(sh.pile[R(j)])),top:Array.from({length:n},(_,j)=>sh.top[R(j)]),lastCap:-1}},
+memory(sh,p){pg.mm={cards:sh.cards.map((c,i)=>({s:c.s||'🎴',i,up:!!c.up,done:!!c.done})),
+open:sh.open||[],tries:sh.tries||0,miss:sh.miss||0,t0:Date.now(),time:0,lock:!!sh.lock}}
 };
 function n2apply(sh,priv){
 const g=pg.game,n=sh.n.length,me=N2.seat,R=j=>(me+j)%n,m=state.match;
@@ -1753,12 +1811,22 @@ else if(g==='cuori'){if(a==='hsTap')hsTap(d.i,seat);else if(a==='hsPass')hsPassC
 else if(g==='tombola'){if(a==='tbPause'&&pg.tb){pg.tb.paused=!pg.tb.paused;pgDraw()}}
 else if(g==='yahtzee'){if(a==='ykRoll')ykRoll(seat);else if(a==='ykHold')ykHold(d.i,seat);else if(a==='ykPick')ykPick(d.v,seat)}
 else if(g==='arrabbiare'){if(a==='ldRoll')ldRoll(seat);else if(a==='ldPeg')ldPegTap(d.i,seat)}
+else if(g==='blackjack'){if(a==='bjChip')bjMBet(seat,+d.v);else if(a==='bjDeal')bjMReady(seat);else if(a==='bjAct')bjMAct(seat,d.v);else if(a==='bjNext')bjMNext(seat)}
+else if(g==='settemezzo'){if(a==='smBet')smMBet(seat,+d.v);else if(a==='smDeal')smMReady(seat);else if(a==='smHit')smMAct(seat,'h');else if(a==='smStand')smMAct(seat,'s');else if(a==='smNext')smMNext(seat)}
+else if(g==='baccarat'){if(a==='bcChip')bcBet(seat,+d.v);else if(a==='bcChoice')bcChoice(seat,d.v);else if(a==='bcDeal')bcReady(seat);else if(a==='bcNext')bcNext(seat)}
+else if(g==='rubamazzetto'){if(a==='rmTap')rmTap(d.i,seat)}
+else if(g==='memory'){if(a==='mmTap')mmTap(d.i,seat)}
 const t=V('app','turnTimer');if(t)N2.turnEnds=Date.now()+t*1000;
 if(N2.on&&N2.role==='host'&&N2.started)N2.queueView(true);
 }
-const N2_SEND={scopa:{scTap:1,scPick:1},cirulla:{scTap:1,scPick:1},scopone:{scTap:1,scPick:1},backgammon:{bgRoll:1,bgPoint:1},skyjo:{sjDeck:1,sjDisc:1,sjCell:1,sjDiscard:1},briscola:{bsTap:1},tressette:{bsTap:1},scala40:{skDeck:1,skDisc:1,skCala:1,skDump:1,skMeld:1},ramino:{skDeck:1,skDisc:1,skCala:1,skDump:1,skMeld:1},poker:{pkAct:1},domino:{dtTap:1,dtSide:1,dtDeck:1,dtPass:1,dtDrop:1},uno:{unTap:1,unColor:1,unDeck:1,unCall:1,unSwap:1},cuori:{hsTap:1,hsPass:1},tombola:{tbPause:1},yahtzee:{ykRoll:1,ykHold:1,ykPick:1},arrabbiare:{ldRoll:1,ldPeg:1}};
+const N2_SEND={scopa:{scTap:1,scPick:1},cirulla:{scTap:1,scPick:1},scopone:{scTap:1,scPick:1},backgammon:{bgRoll:1,bgPoint:1},skyjo:{sjDeck:1,sjDisc:1,sjCell:1,sjDiscard:1},briscola:{bsTap:1},tressette:{bsTap:1},scala40:{skDeck:1,skDisc:1,skCala:1,skDump:1,skMeld:1},ramino:{skDeck:1,skDisc:1,skCala:1,skDump:1,skMeld:1},poker:{pkAct:1},domino:{dtTap:1,dtSide:1,dtDeck:1,dtPass:1,dtDrop:1},uno:{unTap:1,unColor:1,unDeck:1,unCall:1,unSwap:1},cuori:{hsTap:1,hsPass:1},tombola:{tbPause:1},yahtzee:{ykRoll:1,ykHold:1,ykPick:1},arrabbiare:{ldRoll:1,ldPeg:1},blackjack:{bjChip:1,bjDeal:1,bjAct:1,bjNext:1},settemezzo:{smBet:1,smDeal:1,smHit:1,smStand:1,smNext:1},baccarat:{bcChip:1,bcChoice:1,bcDeal:1,bcNext:1},rubamazzetto:{rmTap:1},memory:{mmTap:1}};
 setInterval(()=>{
-if(N2.on&&N2.role==='guest'&&N2.started&&!N2.hostLeft&&Date.now()-N2.lastViewAt>5000){N2.lastViewAt=Date.now();N2.pub({t:'sync2'})}
+if(N2.on&&N2.role==='guest'&&N2.seatKnown&&!N2.hostLeft&&Date.now()-N2.lastViewAt>5000){N2.lastViewAt=Date.now();N2.pub({t:'sync2'})}
+if(N2.on&&N2.role==='host'&&N2.started&&N2.lastSeen){Object.keys(N2.uids).forEach(u=>{const st=N2.uids[u];
+if(st>0&&!N2.cpu[st]&&N2.lastSeen[u]&&Date.now()-N2.lastSeen[u]>30000){
+N2.cpu[st]=true;N2.names[st]=N2.names[st].replace(' 🤖','')+' 🤖';state.match.names[st]=N2.names[st];
+toast(N2.names[st]+' · continua il computer');N2.kickPhases();N2.kick();
+N2.pub({t:'roster2',roster:N2.roster(),seats:N2.seats,started:true});pgDraw()}})}
 const t=V('app','turnTimer');
 if(t&&N2.on&&N2.started&&!pg.over&&document.getElementById('pg')){
 if(N2.role==='host'&&N2.turnEnds&&Date.now()>N2.turnEnds){N2.turnEnds=Date.now()+t*1000;N2.autoMove(pg.turn)}
@@ -3140,7 +3208,7 @@ function bjDeck(){const n=V('blackjack','decks'),d=[];for(let k=0;k<n;k++)for(le
 const bjV=c=>c.r===1?11:c.r>=10?10:c.r;
 function bjVal(cs){let t=cs.reduce((a,c)=>a+bjV(c),0),ac=cs.filter(c=>c.r===1).length;while(t>21&&ac>0){t-=10;ac--}return t}
 const bjSoft=cs=>{let t=cs.reduce((a,c)=>a+bjV(c),0),ac=cs.filter(c=>c.r===1).length;let soft=ac>0;while(t>21&&ac>0){t-=10;ac--;soft=ac>0}return soft};
-function bjInit(){
+function bjInit(){if(N2.on)return bjMInit();
 pg.bj={deck:bjDeck(),dealer:[],hands:[],active:0,phase:'bet',bet:50,ins:0,res:''};
 pg.turn=0;pg.over=false;pg.msg='Scegli la puntata e distribuisci';
 if(state.match.score[0]<=0){state.match.score[0]=1000;save()}
@@ -3230,7 +3298,7 @@ if(pv>=13&&up<=6)return 's';
 if(pv===12&&up>=4&&up<=6)return 's';
 return 'h';
 }
-function bjDraw(){
+function bjDraw(){if(pg.bj&&pg.bj.multi)return bjDrawM();
 const el=document.getElementById('pg'),b=pg.bj;if(!el||!state.match||!b)return;
 const face=(c,hide)=>`<div class="tc ${hide?'':''}" ${hide?'':`data-cid="${c.id}"`}>${hide?cardBack():cardSVG(c.r===1?1:c.r,c.s,'fr')}</div>`;
 const hideD=b.phase==='play'||b.phase==='ins';
@@ -3259,7 +3327,7 @@ const allowed=[.5,1,2,3,4,5,6,7];let best=base;
 allowed.forEach(a=>{if(base+a<=7.5&&base+a>best)best=base+a});
 return best;
 }
-function smInit(){
+function smInit(){if(N2.on)return smMInit();
 pg.sm={deck:skShuffle(scDeck()),player:[],bank:[],phase:'bet',bet:50,res:''};
 pg.turn=0;pg.over=false;pg.msg='Punta e distribuisci';
 if(state.match.score[0]<=0){state.match.score[0]=500;save()}
@@ -3302,7 +3370,7 @@ else if(state.match.score[0]>=1000){state.match.winner=0;pg.over=true;pg.win=0;c
 save();render();pgDraw();
 }
 function smNewHand(){const s=pg.sm;if(!s)return;if(pg.over){pgNew();return}s.player=[];s.bank=[];s.phase='bet';s.res='';s.bet=Math.min(s.bet,state.match.score[0]);pg.msg='Punta e distribuisci';pgDraw()}
-function smDraw(){
+function smDraw(){if(pg.sm&&pg.sm.multi)return smDrawM();
 const el=document.getElementById('pg'),s=pg.sm;if(!el||!state.match||!s)return;
 const face=(c,hide)=>`<div class="tc">${hide?cardBack():cardSVG(c.v,c.s,'it')}</div>`;
 const hideB=s.phase==='play';
@@ -3331,8 +3399,8 @@ state.match.score=state.match.names.map(()=>0);
 clearInterval(pg.tmr);
 pg.tmr=setInterval(()=>{if(pg.mm&&!pg.over&&document.getElementById('pg')){pg.mm.time=Math.floor((Date.now()-pg.mm.t0)/1000);const e=document.getElementById('mmTime');if(e)e.textContent=fmtDur(pg.mm.time*1000)}},1000);
 }
-function mmTap(i){
-const m=pg.mm;if(!m||pg.over||m.lock)return;const c=m.cards[i];
+function mmTap(i,seat=0){
+const m=pg.mm;if(!m||pg.over||m.lock)return;if(N2.on&&pg.turn!==seat)return;const c=m.cards[i];if(!c)return;
 if(c.up||c.done)return;
 c.up=true;m.open.push(i);SFX.flip();
 if(m.open.length===2){
@@ -3342,11 +3410,11 @@ if(a.s===b.s){a.done=b.done=true;m.open=[];m.lock=false;state.match.score[pg.tur
 if(m.cards.every(x=>x.done)){pg.over=true;const mx=Math.max(...state.match.score);pg.win=state.match.score.indexOf(mx);
 if(m.miss===0)unlock('memory');confetti();pg.msg='🏆 Completato in '+fmtDur(m.time*1000)+' con '+m.tries+' tentativi';
 state.match.winner=pg.win;logMatch(state.match);clearInterval(pg.tmr);save();render()}
-pgDraw();return}
+pgDraw();mmCpu();return}
 m.miss++;pgDraw();
 pgST(()=>{if(!pg.mm)return;a.up=b.up=false;m.open=[];m.lock=false;
 if(state.match.names.length>1)pg.turn=(pg.turn+1)%state.match.names.length;
-pgDraw()},900);
+pgDraw();mmCpu()},900);
 return}
 pgDraw();
 }
@@ -3358,6 +3426,262 @@ el.innerHTML=pgFrame(`<div class="mmg" style="grid-template-columns:repeat(${n},
 <div class="solbar"><span>⏱ <b id="mmTime">${fmtDur(m.time*1000)}</b></span><span>Tentativi <b>${m.tries}</b></span><span>Errori <b>${m.miss}</b></span><span>Coppie <b>${m.cards.filter(c=>c.done).length/2}/${m.cards.length/2}</b></span></div>
 <p class="hint">${state.match.names.length>1?'A turno: chi sbaglia passa la mano al giocatore successivo':'Trova tutte le coppie nel minor tempo possibile'}</p>`);
 }
+/* CARTE ONLINE EXTRA: Blackjack / Sette e mezzo / Baccarat multi, Rubamazzetto.
+   Host autorevole come gli altri giochi N2; ospite shadow ruotata (me=0).
+   Le puntate sono simultanee (pronto/non pronto), poi turno sequenziale. */
+const csSeats=()=>N2.on?N2.seats:state.match.names.length;
+const csCpu=p=>N2.on?!!N2.cpu[p]:p>0;
+const csChips=(start,target)=>{const m=state.match;while(m.score.length<csSeats())m.score.push(start);
+for(let i=0;i<csSeats();i++)if(m.score[i]<=0)m.score[i]=start;return target};
+const csWinner=target=>{const m=state.match,solvent=m.score.map((v,i)=>v>0?i:-1).filter(i=>i>=0);
+const rich=m.score.findIndex(v=>v>=target);
+if(rich>=0)return rich;if(solvent.length===1&&csSeats()>1)return solvent[0];return -1};
+const csEndCheck=(target,msg)=>{const w=csWinner(target);if(w<0)return false;
+pg.over=true;pg.win=w;state.match.winner=w;pg.msg='🏆 '+pgName(w)+' vince la partita!';if(w===0)confetti();
+logMatch(state.match);save();render();pgDraw();return true};
+const csBetHTML=(bet,ready,act)=>ready?'<div class="sc-info">✅ Puntata pronta, aspetto gli altri…</div>':
+`<div class="bjchips">${[10,25,50,100].map(v=>`<button class="chipb ${bet===v?'on':''}" style="background:${['#2f6fdc','#2ea44f','#e0344a','#1b1b1b'][[10,25,50,100].indexOf(v)]}" data-action="${act}Chip" data-v="${v}">${v}</button>`).join('')}</div>`;
+const csSeatRows=(seats,renderSeat)=>`<div class="bjrow"><div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center">${seats.map(renderSeat).join('')}</div></div>`;
+const frFace=(c,hide)=>`<div class="tc">${hide?cardBack():cardSVG(c.r,c.s,'fr')}</div>`;
+const itFace=c=>`<div class="tc">${cardSVG(c.v,c.s,'it')}</div>`;
+/* --- Blackjack multi (2-6 vs banco) --- */
+function bjMInit(){const n=csSeats();csChips(1000);
+pg.bj={multi:1,deck:bjDeck(),dealer:[],phase:'bet',active:0,
+seats:Array.from({length:n},()=>({hands:[],bet:50,ready:false,res:''}))};
+pg.turn=0;pg.over=false;pg.msg='Puntate: scegli e premi Pronto';bjMCpuBet()}
+function bjMCpuBet(){const b=pg.bj;if(!b||!b.multi||b.phase!=='bet')return;
+b.seats.forEach((s,i)=>{if(csCpu(i)&&!s.ready){s.bet=[25,50,50,100][Math.floor(Math.random()*4)];
+s.bet=Math.min(s.bet,state.match.score[i]);s.ready=true}});bjMDealCheck()}
+function bjMBet(p,v){const b=pg.bj;if(!b||!b.multi||b.phase!=='bet'||!b.seats[p]||b.seats[p].ready)return;
+if(![10,25,50,100].includes(v)||v>state.match.score[p])return;b.seats[p].bet=v;SFX.coin();pgDraw()}
+function bjMReady(p){const b=pg.bj;if(!b||!b.multi||b.phase!=='bet'||!b.seats[p])return;
+b.seats[p].bet=Math.min(b.seats[p].bet,state.match.score[p]);b.seats[p].ready=true;SFX.coin();bjMDealCheck();pgDraw()}
+function bjMDealCheck(){const b=pg.bj;if(!b||b.phase!=='bet'||!b.seats.every(s=>s.ready))return;
+if(b.deck.length<15*b.seats.length)b.deck=bjDeck();
+b.seats.forEach(s=>{s.hands=[{cards:[bjDraw1(),bjDraw1()],bet:s.bet,done:false,split:false}];s.res=''});
+b.seats.forEach(s=>{s.hands[0].done=bjVal(s.hands[0].cards)===21});
+b.dealer=[bjDraw1(),bjDraw1()];b.phase='play';SFX.snap();
+pg.msg=bjVal(b.dealer)===21?'Banco blackjack!':'Tocca a '+pgName(0);
+bjMAdvance(true)}
+function bjMAdvance(first){const b=pg.bj;
+for(let i=first?0:b.active;i<b.seats.length;i++){const h=b.seats[i].hands.find(x=>!x.done);
+if(h){b.active=i;pg.turn=i;pg.msg='Tocca a '+pgName(i);pgDraw();bjMCpu();return}}
+bjMSettle()}
+function bjMAct(p,a){const b=pg.bj;if(!b||!b.multi||b.phase!=='play'||pg.turn!==p||b.active!==p)return;
+const s=b.seats[p],h=s.hands.find(x=>!x.done);if(!h)return;
+if(a==='h'){h.cards.push(bjDraw1());SFX.snap();if(bjVal(h.cards)>=21)h.done=true}
+else if(a==='s')h.done=true;
+else if(a==='d'&&h.cards.length===2&&state.match.score[p]>=h.bet*2){h.bet*=2;h.cards.push(bjDraw1());h.done=true;SFX.coin()}
+else if(a==='p'&&h.cards.length===2&&s.hands.length<2&&bjV(h.cards[0])===bjV(h.cards[1])&&state.match.score[p]>=h.bet*2){
+const c=h.cards.pop();s.hands.push({cards:[c,bjDraw1()],bet:h.bet,done:false,split:true});
+h.cards.push(bjDraw1());h.split=true;h.done=bjVal(h.cards)===21;SFX.snap()}
+else return;
+if(s.hands.every(x=>x.done)){b.active=p+1;bjMAdvance()}else pgDraw()}
+function bjMCpu(){const b=pg.bj;if(!b||!b.multi||b.phase!=='play'||!csCpu(pg.turn))return;
+pgST(()=>{if(!pg.bj||pg.bj.phase!=='play'||!csCpu(pg.turn))return;
+const s=b.seats[pg.turn],h=s.hands.find(x=>!x.done);if(!h)return;
+const up=bjV(b.dealer[0]),v=bjVal(h.cards);
+let a='s';if(h.cards.length===2&&bjV(h.cards[0])===bjV(h.cards[1])&&(bjV(h.cards[0])===8||bjV(h.cards[0])===11))a='p';
+else if(h.cards.length===2&&(v===11||(v===10&&up<=9)))a='d';
+else if(v<17&&!(v>=13&&up<=6)&&!(v===12&&up>=4&&up<=6))a='h';
+if(pg.mode==='easy'&&Math.random()<.25)a=v<15?'h':'s';
+bjMAct(pg.turn,a)},750)}
+function bjMSettle(){const b=pg.bj;
+const alive=b.seats.some(s=>s.hands.some(h=>bjVal(h.cards)<=21));
+if(alive){let g=0;while(g++<12){const v=bjVal(b.dealer);
+if(v<17||(v===17&&bjSoft(b.dealer)&&V('blackjack','soft17')))b.dealer.push(bjDraw1());else break}}
+const dv=bjVal(b.dealer),dBJ=b.dealer.length===2&&dv===21;pushHistory(state.match);
+b.seats.forEach((s,i)=>{let net=0;s.hands.forEach(h=>{const pv=bjVal(h.cards),pBJ=h.cards.length===2&&pv===21&&!h.split;
+if(pv>21)net-=h.bet;else if(pBJ&&!dBJ){net+=Math.round(h.bet*V('blackjack','pays'));if(i===0)unlock('blackjack')}
+else if(dBJ&&!pBJ)net-=h.bet;else if(dv>21||pv>dv)net+=h.bet;else if(pv<dv)net-=h.bet});
+state.match.score[i]=Math.max(0,state.match.score[i]+net);
+s.res=(net>0?'+':net<0?'':'±')+net});
+b.phase='end';pg.msg='Banco '+dv+(dv>21?' sballato':'')+' · '+b.seats.map((s,i)=>pgName(i)+' '+s.res).join(' · ');
+save();render();if(!csEndCheck(2000))pgDraw()}
+function bjMNext(p){const b=pg.bj;if(!b||!b.multi||b.phase!=='end')return;
+if(pg.over){pgNew();return}
+b.dealer=[];b.phase='bet';b.active=0;pg.turn=0;
+b.seats.forEach((s,i)=>{s.hands=[];s.ready=false;s.res='';s.bet=Math.min(s.bet,state.match.score[i]||50)});
+pg.msg='Nuova mano: puntate';bjMCpuBet();pgDraw()}
+function bjDrawM(){const el=document.getElementById('pg'),b=pg.bj;if(!el||!state.match||!b)return;
+const hideD=b.phase==='play';
+const dealer=`<div class="bjrow"><span class="lbl">Banco ${b.dealer.length?(hideD?'· '+bjV(b.dealer[0]):'· '+bjVal(b.dealer)):''}</span><div class="bjcards">${b.dealer.map((c,i)=>frFace(c,hideD&&i===1)).join('')||'<i class="ph">In attesa delle puntate</i>'}</div></div>`;
+const rows=csSeatRows(b.seats,(s,i)=>`<div class="bjhand ${b.phase==='play'&&pg.turn===i?'on':''}"><div class="bjval">${esc(pgName(i))}${b.phase==='bet'?(s.ready?' ✅':' ⏳'):''}</div>${s.hands.map(h=>`<div class="bjcards">${h.cards.map(c=>frFace(c)).join('')}</div><div class="bjval">${bjVal(h.cards)}${bjVal(h.cards)>21?' sballata':''} · €${h.bet}</div>`).join('')||`<div class="bjval">puntata €${s.bet}</div>`}${s.res?`<div class="bjval">${esc(s.res)}</div>`:''}</div>`);
+let act='';const me=b.seats[0];
+if(b.phase==='bet')act=me.ready?'':`<button class="mini hot" data-action="bjDeal">✅ Pronto · €${me.bet}</button>`;
+else if(b.phase==='play'&&pg.turn===0){const h=me.hands.find(x=>!x.done);
+if(h)act=`<button class="mini hot" data-action="bjAct" data-v="h">Carta</button><button class="mini" data-action="bjAct" data-v="s">Stai</button>${h.cards.length===2&&state.match.score[0]>=h.bet*2?'<button class="mini" data-action="bjAct" data-v="d">Raddoppia</button>':''}${h.cards.length===2&&me.hands.length<2&&bjV(h.cards[0])===bjV(h.cards[1])&&state.match.score[0]>=h.bet*2?'<button class="mini" data-action="bjAct" data-v="p">Dividi</button>':''}`}
+else if(b.phase==='end')act=`<button class="mini hot" data-action="bjNext">${pg.over?'↻ Nuova partita':'▶ Mano successiva'}</button>`;
+el.innerHTML=pgFrame(`<div class="bjt">${dealer}${rows}${b.phase==='bet'?csBetHTML(me.bet,me.ready,'bj'):''}</div>
+<div class="sc-info">Blackjack online · obiettivo €2000 · paga ${V('blackjack','pays')}×</div>${netReact()}`,act)}
+/* --- Sette e mezzo multi (2-6 vs banco) --- */
+function smMInit(){const n=csSeats();csChips(500);
+pg.sm={multi:1,deck:skShuffle(scDeck()),bank:[],phase:'bet',
+seats:Array.from({length:n},()=>({cards:[],bet:50,ready:false,done:false,res:''}))};
+pg.turn=0;pg.over=false;pg.msg='Puntate: scegli e premi Pronto';smMCpuBet()}
+function smMCpuBet(){const s=pg.sm;if(!s||!s.multi||s.phase!=='bet')return;
+s.seats.forEach((x,i)=>{if(csCpu(i)&&!x.ready){x.bet=Math.min([25,50,50][Math.floor(Math.random()*3)],state.match.score[i]);x.ready=true}});
+smMDealCheck()}
+function smMBet(p,v){const s=pg.sm;if(!s||!s.multi||s.phase!=='bet'||!s.seats[p]||s.seats[p].ready)return;
+if(![10,25,50,100].includes(v)||v>state.match.score[p])return;s.seats[p].bet=v;SFX.coin();pgDraw()}
+function smMReady(p){const s=pg.sm;if(!s||!s.multi||s.phase!=='bet'||!s.seats[p])return;
+s.seats[p].bet=Math.min(s.seats[p].bet,state.match.score[p]);s.seats[p].ready=true;SFX.coin();smMDealCheck();pgDraw()}
+function smMDealCheck(){const s=pg.sm;if(!s||s.phase!=='bet'||!s.seats.every(x=>x.ready))return;
+if(s.deck.length<8*s.seats.length)s.deck=skShuffle(scDeck());
+s.seats.forEach(x=>{x.cards=[s.deck.pop()];x.done=smVal(x.cards)>=7.5;x.res=''});
+s.bank=[s.deck.pop()];s.phase='play';SFX.snap();smMAdvance(true)}
+function smMAdvance(first){const s=pg.sm;
+for(let i=first?0:pg.turn+1;i<s.seats.length;i++)if(!s.seats[i].done){
+pg.turn=i;pg.msg='Tocca a '+pgName(i)+' · '+smVal(s.seats[i].cards);pgDraw();smMCpu();return}
+smMSettle()}
+function smMAct(p,a){const s=pg.sm;if(!s||!s.multi||s.phase!=='play'||pg.turn!==p)return;
+const x=s.seats[p];
+if(a==='h'){if(s.deck.length<4)s.deck=skShuffle(scDeck());x.cards.push(s.deck.pop());SFX.snap();
+if(smVal(x.cards)>=7.5)x.done=true}
+else if(a==='s')x.done=true;else return;
+if(x.done)smMAdvance();else pgDraw()}
+function smMCpu(){const s=pg.sm;if(!s||!s.multi||s.phase!=='play'||!csCpu(pg.turn))return;
+pgST(()=>{if(!pg.sm||pg.sm.phase!=='play'||!csCpu(pg.turn))return;
+const v=smVal(s.seats[pg.turn].cards);
+smMAct(pg.turn,v<6||(v<7&&Math.random()<.4)?'h':'s')},750)}
+function smMSettle(){const s=pg.sm;
+const best=Math.max(0,...s.seats.map(x=>smVal(x.cards)).filter(v=>v<=7.5));
+let g=0;while(g++<12){const bv=smVal(s.bank);
+if(bv>7.5||bv>best||(bv===best&&bv>=7)||(bv>=7.5&&V('settemezzo','bank75')))break;
+if(s.deck.length<4)s.deck=skShuffle(scDeck());s.bank.push(s.deck.pop())}
+const bv=smVal(s.bank);pushHistory(state.match);
+s.seats.forEach((x,i)=>{const pv=smVal(x.cards),real=pv===7.5&&!x.cards.some(smMatta);let net;
+if(pv>7.5)net=-x.bet;else if(bv>7.5)net=x.bet;else if(real)net=x.bet*2;
+else if(pv>bv)net=x.bet;else net=-x.bet;
+state.match.score[i]=Math.max(0,state.match.score[i]+net);
+x.res=(net>0?'+':'')+net});
+s.phase='end';pg.msg='Banco '+bv+(bv>7.5?' sballato':'')+' · '+s.seats.map((x,i)=>pgName(i)+' '+x.res).join(' · ');
+save();render();if(!csEndCheck(1000))pgDraw()}
+function smMNext(p){const s=pg.sm;if(!s||!s.multi||s.phase!=='end')return;
+if(pg.over){pgNew();return}
+s.bank=[];s.phase='bet';pg.turn=0;
+s.seats.forEach((x,i)=>{x.cards=[];x.ready=false;x.done=false;x.res='';x.bet=Math.min(x.bet,state.match.score[i]||50)});
+pg.msg='Nuova mano: puntate';smMCpuBet();pgDraw()}
+function smDrawM(){const el=document.getElementById('pg'),s=pg.sm;if(!el||!state.match||!s)return;
+const rows=csSeatRows(s.seats,(x,i)=>`<div class="bjhand ${s.phase==='play'&&pg.turn===i?'on':''}"><div class="bjval">${esc(pgName(i))}${s.phase==='bet'?(x.ready?' ✅':' ⏳'):''}</div><div class="bjcards">${x.cards.map(itFace).join('')||'<i class="ph">€'+x.bet+'</i>'}</div>${x.cards.length?`<div class="bjval">${smVal(x.cards)}${smVal(x.cards)>7.5?' sballato':''} · €${x.bet}</div>`:''}${x.res?`<div class="bjval">${esc(x.res)}</div>`:''}</div>`);
+let act='';const me=s.seats[0];
+if(s.phase==='bet')act=me.ready?'':`<button class="mini hot" data-action="smDeal">✅ Pronto · €${me.bet}</button>`;
+else if(s.phase==='play'&&pg.turn===0)act='<button class="mini hot" data-action="smHit">Carta</button><button class="mini" data-action="smStand">Stai</button>';
+else if(s.phase==='end')act=`<button class="mini hot" data-action="smNext">${pg.over?'↻ Nuova partita':'▶ Mano successiva'}</button>`;
+el.innerHTML=pgFrame(`<div class="bjt"><div class="bjrow"><span class="lbl">Banco ${s.bank.length?'· '+smVal(s.bank):''}</span><div class="bjcards">${s.bank.map(itFace).join('')||'<i class="ph">In attesa delle puntate</i>'}</div></div>
+${rows}${s.phase==='bet'?csBetHTML(me.bet,me.ready,'sm'):''}</div>
+<div class="sc-info">Sette e mezzo online · obiettivo €1000 · 7½ reale paga doppio · pari vince il banco</div>${netReact()}`,act)}
+/* --- Baccarat (Punto Banco) locale + online 2-6 --- */
+const bcV=c=>c.r>=10?0:c.r;
+const bcTot=cs=>cs.reduce((a,c)=>a+bcV(c),0)%10;
+function bcInit(){const n=csSeats();csChips(1000);
+pg.bc={deck:bjDeck(),punto:[],banco:[],phase:'bet',
+seats:Array.from({length:n},()=>({bet:50,choice:'p',ready:false,res:''}))};
+pg.turn=0;pg.over=false;pg.msg='Punta su Punto, Banco o Pari';bcCpuBet()}
+function bcCpuBet(){const b=pg.bc;if(!b||b.phase!=='bet')return;
+b.seats.forEach((s,i)=>{if(csCpu(i)&&!s.ready){s.bet=Math.min([25,50,50][Math.floor(Math.random()*3)],state.match.score[i]);
+s.choice=Math.random()<.48?'b':Math.random()<.92?'p':'t';s.ready=true}});bcDealCheck()}
+function bcBet(p,v){const b=pg.bc;if(!b||b.phase!=='bet'||!b.seats[p]||b.seats[p].ready)return;
+if(![10,25,50,100].includes(v)||v>state.match.score[p])return;b.seats[p].bet=v;SFX.coin();pgDraw()}
+function bcChoice(p,v){const b=pg.bc;if(!b||b.phase!=='bet'||!b.seats[p]||b.seats[p].ready)return;
+if(!['p','b','t'].includes(v))return;b.seats[p].choice=v;SFX.tap();pgDraw()}
+function bcReady(p){const b=pg.bc;if(!b||b.phase!=='bet'||!b.seats[p])return;
+b.seats[p].bet=Math.min(b.seats[p].bet,state.match.score[p]);b.seats[p].ready=true;SFX.coin();bcDealCheck();pgDraw()}
+function bcDealCheck(){const b=pg.bc;if(!b||b.phase!=='bet'||!b.seats.every(s=>s.ready))return;
+if(b.deck.length<20)b.deck=bjDeck();
+const draw=()=>b.deck.pop();
+b.punto=[draw(),draw()];b.banco=[draw(),draw()];SFX.snap();
+let pt=bcTot(b.punto),bt=bcTot(b.banco);
+if(pt<8&&bt<8){
+let pThird=null;
+if(pt<=5){pThird=draw();b.punto.push(pThird);pt=bcTot(b.punto)}
+const bv=pThird?bcV(pThird):null;
+const bancoDraw=pThird===null?bt<=5:
+bt<=2||(bt===3&&bv!==8)||(bt===4&&bv>=2&&bv<=7)||(bt===5&&bv>=4&&bv<=7)||(bt===6&&bv>=6&&bv<=7);
+if(bancoDraw){b.banco.push(draw());bt=bcTot(b.banco)}}
+const win=pt>bt?'p':bt>pt?'b':'t';pushHistory(state.match);
+b.seats.forEach((s,i)=>{let net=0;
+if(win==='t')net=s.choice==='t'?s.bet*8:0;
+else if(s.choice===win)net=win==='b'?Math.floor(s.bet*.95):s.bet;
+else net=-s.bet;
+state.match.score[i]=Math.max(0,state.match.score[i]+net);
+s.res=(net>0?'+':net<0?'':'±')+net});
+b.phase='end';
+pg.msg=(win==='t'?'🤝 Pari '+pt+'-'+bt:(win==='p'?'🟦 Vince Punto ':'🟥 Vince Banco ')+pt+'-'+bt)+
+' · '+b.seats.map((s,i)=>pgName(i)+' '+s.res).join(' · ');
+if(b.seats[0].res.startsWith('+'))SFX.cash();
+save();render();if(!csEndCheck(2000))pgDraw()}
+function bcNext(p){const b=pg.bc;if(!b||b.phase!=='end')return;
+if(pg.over){pgNew();return}
+b.punto=[];b.banco=[];b.phase='bet';pg.turn=0;
+b.seats.forEach((s,i)=>{s.ready=false;s.res='';s.bet=Math.min(s.bet,state.match.score[i]||50)});
+pg.msg='Nuova mano: punta';bcCpuBet();pgDraw()}
+function bcDraw(){const el=document.getElementById('pg'),b=pg.bc;if(!el||!state.match||!b)return;
+const me=b.seats[0];
+const rows=csSeatRows(b.seats,(s,i)=>`<div class="bjhand"><div class="bjval">${esc(pgName(i))}${b.phase==='bet'?(s.ready?' ✅':' ⏳'):''}</div>
+<div class="bjval">€${s.bet} su ${b.phase==='bet'&&i!==0?'❓':{p:'🟦 Punto',b:'🟥 Banco',t:'🟩 Pari'}[s.choice]}</div>${s.res?`<div class="bjval">${esc(s.res)}</div>`:''}</div>`);
+let act='';
+if(b.phase==='bet'&&!me.ready)act=`<button class="mini hot" data-action="bcDeal">✅ Pronto · €${me.bet}</button>`;
+else if(b.phase==='end')act=`<button class="mini hot" data-action="bcNext">${pg.over?'↻ Nuova partita':'▶ Mano successiva'}</button>`;
+el.innerHTML=pgFrame(`<div class="bjt">
+<div class="bjrow"><span class="lbl">🟦 Punto ${b.punto.length?'· '+bcTot(b.punto):''}</span><div class="bjcards">${b.punto.map(c=>frFace(c)).join('')||'<i class="ph">—</i>'}</div></div>
+<div class="bjrow"><span class="lbl">🟥 Banco ${b.banco.length?'· '+bcTot(b.banco):''}</span><div class="bjcards">${b.banco.map(c=>frFace(c)).join('')||'<i class="ph">—</i>'}</div></div>
+${rows}
+${b.phase==='bet'&&!me.ready?`<div class="sk-b">${[['p','🟦 Punto 1:1'],['b','🟥 Banco 0,95:1'],['t','🟩 Pari 8:1']].map(([v,l])=>`<button class="seg-btn ${me.choice===v?'on':''}" data-action="bcChoice" data-v="${v}">${l}</button>`).join('')}</div>${csBetHTML(me.bet,false,'bc')}`:''}
+</div><div class="sc-info">Baccarat · obiettivo €2000 · naturale 8/9 · terza carta secondo tableau</div>${netReact()}`,act)}
+/* --- Rubamazzetto 2-4 locale vs computer + online --- */
+function rmInit(){const n=csSeats(),deck=skShuffle(scDeck());
+pg.rm={deck,hand:Array.from({length:n},()=>[]),table:[],pile:Array.from({length:n},()=>[]),top:Array(n).fill(0),lastCap:-1};
+for(let k=0;k<3;k++)for(let i=0;i<n;i++)pg.rm.hand[i].push(deck.pop());
+for(let k=0;k<4;k++)pg.rm.table.push(deck.pop());
+pg.turn=0;pg.over=false;pg.msg='Tocca a te: cattura un valore uguale o ruba un mazzetto';rmCpu()}
+function rmTap(i,p=0){const r=pg.rm;if(!r||pg.over||pg.turn!==p)return;
+const c=r.hand[p][i];if(!c)return;r.hand[p].splice(i,1);SFX.snap();
+const steal=r.top.findIndex((t,q)=>q!==p&&t===c.v&&r.pile[q].length);
+const ti=r.table.findIndex(x=>x.v===c.v);
+if(steal>=0){r.pile[p]=r.pile[p].concat(r.pile[steal],[c]);r.pile[steal]=[];r.top[steal]=0;r.top[p]=c.v;r.lastCap=p;
+pg.msg='💥 '+pgName(p)+' ruba il mazzetto a '+pgName(steal)+'!'}
+else if(ti>=0){const t=r.table.splice(ti,1)[0];r.pile[p].push(t,c);r.top[p]=c.v;r.lastCap=p;
+pg.msg=pgName(p)+' cattura '+VL[c.v]}
+else{r.table.push(c);pg.msg=pgName(p)+' cala '+VL[c.v]}
+if(r.deck.length)r.hand[p].push(r.deck.pop());
+if(r.hand.every(h=>!h.length)&&!r.deck.length){rmEnd();return}
+pg.turn=(p+1)%r.hand.length;pgDraw();rmCpu()}
+function rmEnd(){const r=pg.rm;
+if(r.table.length&&r.lastCap>=0){r.pile[r.lastCap]=r.pile[r.lastCap].concat(r.table);r.table=[]}
+const counts=r.pile.map(x=>x.length),mx=Math.max(...counts);
+pg.over=true;pg.win=counts.indexOf(mx);
+pg.msg='🏆 '+pgName(pg.win)+' vince la mano · '+counts.map((c,i)=>pgName(i)+' '+c).join(' · ');
+if(pg.win===0)confetti();addAll(counts);save();render();pgDraw()}
+function rmCpu(){const r=pg.rm;if(!r||pg.over||!csCpu(pg.turn))return;
+pgST(()=>{if(!pg.rm||pg.over||!csCpu(pg.turn))return;const p=pg.turn,h=r.hand[p];
+let i=h.findIndex(c=>r.top.some((t,q)=>q!==p&&t===c.v&&r.pile[q].length));
+if(i<0)i=h.findIndex(c=>r.table.some(x=>x.v===c.v));
+if(i<0)i=h.reduce((bi,c,k)=>c.v<h[bi].v?k:bi,0);
+rmTap(i,p)},800)}
+function rmDraw(){const el=document.getElementById('pg'),r=pg.rm;if(!el||!state.match||!r)return;
+const opps=r.hand.map((h,i)=>i===0?null:{name:pgName(i),n:h.length,turn:pg.turn===i,
+tag:'mazzetto '+r.pile[i].length+(r.top[i]?' · cima '+VL[r.top[i]]:'')}).filter(Boolean);
+const table=r.table.map(c=>`<div class="tc sm">${cardSVG(c.v,c.s,'it')}</div>`).join('')||'<i class="ph">Tavolo vuoto</i>';
+const fan=fanHTML('rubamazzetto',r.hand[0].map(c=>({k:c.id,label:VL[c.v]+SU[c.s],
+play:pg.turn===0&&!pg.over,html:cardSVG(c.v,c.s,'it')})));
+el.innerHTML=pgFrame(`${oppHTML(opps)}
+<div class="sc-t" style="flex-wrap:wrap">${table}</div>
+<div class="sc-info">Mazzo ${r.deck.length} · tuo mazzetto ${r.pile[0].length}${r.top[0]?' · cima '+VL[r.top[0]]:''} · obiettivo ${state.match.goal||21} carte</div>
+${dzHTML('tap','Cala / cattura')}${fan}${netReact()}`)}
+/* --- Memory online: turno e CPU --- */
+function mmCpu(){const m=pg.mm;if(!m||pg.over||!N2.on||!N2.cpu[pg.turn])return;
+pgST(()=>{if(!pg.mm||pg.over||!N2.cpu[pg.turn]||pg.mm.lock)return;
+const closed=m.cards.map((c,i)=>!c.up&&!c.done?i:-1).filter(i=>i>=0);
+if(!closed.length)return;
+const seen={};m.cards.forEach((c,i)=>{if(c.up||c.done)(seen[c.s]=seen[c.s]||[]).push(i)});
+let pick=closed[Math.floor(Math.random()*closed.length)];
+if(pg.mode==='hard'||Math.random()<.6){
+if(m.open.length===1){const mate=(seen[m.cards[m.open[0]].s]||[]).find(i=>i!==m.open[0]&&closed.includes(i));
+if(mate!==undefined)pick=mate}
+else{const pair=Object.values(seen).find(a=>a.filter(i=>closed.includes(i)).length>=2);
+if(pair)pick=pair.find(i=>closed.includes(i))}}
+mmTap(pick,pg.turn)},850)}
 /* MONOPOLI */
 const MP_G=[['Marrone','#8b5a2b'],['Celeste','#7fd4ff'],['Rosa','#ff6fa5'],['Arancio','#ff9d3d'],['Rosso','#e0344a'],['Giallo','#ffd166'],['Verde','#2ea44f'],['Blu','#2f6fdc']];
 const MP_B=[['go','Via!'],['p','Vicolo Corto',0,60,[2,10,30,90,160,250],50],['cc','Probabilità'],['p','Vicolo Stretto',0,60,[4,20,60,180,320,450],50],['tax','Tassa patrimoniale',200],['rr','Stazione Sud',200],['p','Bastioni Gran Sasso',1,100,[6,30,90,270,400,550],50],['ch','Imprevisti'],['p','Viale Monterosa',1,100,[6,30,90,270,400,550],50],['p','Viale Vesuvio',1,120,[8,40,100,300,450,600],50],['jail','Prigione / Transito'],['p','Via Accademia',2,140,[10,50,150,450,625,750],100],['ut','Società Elettrica',150],['p','Corso Ateneo',2,140,[10,50,150,450,625,750],100],['p','Piazza Università',2,160,[12,60,180,500,700,900],100],['rr','Stazione Ovest',200],['p','Via Verdi',3,180,[14,70,200,550,750,950],100],['cc','Probabilità'],['p','Corso Raffaello',3,180,[14,70,200,550,750,950],100],['p','Piazza Dante',3,200,[16,80,220,600,800,1000],100],['park','Parcheggio gratuito'],['p','Via Marco Polo',4,220,[18,90,250,700,875,1050],150],['ch','Imprevisti'],['p','Corso Magenta',4,220,[18,90,250,700,875,1050],150],['p','Largo Colombo',4,240,[20,100,300,750,925,1100],150],['rr','Stazione Nord',200],['p','Viale Costantino',5,260,[22,110,330,800,975,1150],150],['p','Viale Traiano',5,260,[22,110,330,800,975,1150],150],['ut','Società Acqua Potabile',150],['p','Piazza Giardini',5,280,[24,120,360,850,1025,1200],150],['gotojail','Vai in prigione'],['p','Viale dei Giardini',6,300,[26,130,390,900,1100,1275],200],['p','Piazza Cavour',6,300,[26,130,390,900,1100,1275],200],['cc','Probabilità'],['p','Largo Augusto',6,320,[28,150,450,1000,1200,1400],200],['rr','Stazione Est',200],['ch','Imprevisti'],['p','Parco della Vittoria',7,350,[35,175,500,1100,1300,1500],200],['tax','Tassa di lusso',100],['p','Viale dei Pini',7,400,[50,200,600,1400,1700,2000],200]];
@@ -3730,11 +4054,12 @@ return `<div class="fan ${opt.tiles?'tiles':''}" data-g="${g}" style="--cw:${m.c
 function cfInit(){document.querySelectorAll('#pg .fan').forEach(f=>{const c=[...f.querySelectorAll('.fcard')];f._cf={n:c.length,m:cfMetrics(c.length,f.classList.contains('tiles')),cards:c}})}
 function cfRelayout(f){const st=f._cf;if(!st)return;st.cards.forEach((el,j)=>{const p=cfPos(j,st.n,st.m);el.style.setProperty('--x',p.x.toFixed(1)+'px');el.style.setProperty('--y',p.y.toFixed(1)+'px');el.style.setProperty('--a',p.a.toFixed(2)+'deg');el.style.setProperty('--z',j+1);el.dataset.j=j})}
 function cfPersist(f,g){const st=f._cf;if(!st)return;CF.ord[cfKey(g)]=st.cards.map(el=>String(el.dataset.k));cfSave()}
-const CF_LOCAL={scTap:d=>scTap(d.i),scPick:d=>scPick(d.i),bsTap:d=>bsTap(d.i),hsTap:d=>hsTap(d.i),unTap:d=>unTap(d.i,pg.mode==='pvp'?pg.turn:0),dtTap:d=>dtTap(d.i),dtSide:d=>dtSide(d.v),skCala:d=>{if(d.ids)pg.sk.sel=d.ids.slice();skCala()},skDump:d=>{if(d.id!==undefined)pg.sk.sel=[d.id];skDump()}};
+const CF_LOCAL={rmTap:d=>rmTap(d.i,0),scTap:d=>scTap(d.i),scPick:d=>scPick(d.i),bsTap:d=>bsTap(d.i),hsTap:d=>hsTap(d.i),unTap:d=>unTap(d.i,pg.mode==='pvp'?pg.turn:0),dtTap:d=>dtTap(d.i),dtSide:d=>dtSide(d.v),dtDrop:d=>{dtTap(d.i);if(pg.dt&&pg.dt.pend&&pg.dt.pend.p===0)dtSide(d.v)},skCala:d=>{if(d.ids)pg.sk.sel=d.ids.slice();skCala()},skDump:d=>{if(d.id!==undefined)pg.sk.sel=[d.id];skDump()}};
 function cfSend(a,ds){ds=ds||{};if(N2.on&&N2.role==='guest'){if(N2_SEND[pg.game]&&N2_SEND[pg.game][a])N2.sendAct(a,ds);return}if(CF_LOCAL[a])CF_LOCAL[a](ds)}
 function cfDrop(g,i,zone,fc){
 if(fc&&fc.classList.contains('dim')&&zone!=='tap'){const inn=fc.querySelector('.fcin');if(inn&&inn.animate)inn.animate([{transform:'translateX(0)'},{transform:'translateX(-7px)'},{transform:'translateX(7px)'},{transform:'translateX(0)'}],{duration:240});toast('Questa carta non è giocabile ora');return}
-if(g==='scopa'||g==='cirulla'||g==='scopone')cfSend('scTap',{i});
+if(g==='rubamazzetto')cfSend('rmTap',{i});
+else if(g==='scopa'||g==='cirulla'||g==='scopone')cfSend('scTap',{i});
 else if(g==='briscola'||g==='tressette')cfSend('bsTap',{i});
 else if(g==='cuori')cfSend('hsTap',{i});
 else if(g==='uno')cfSend('unTap',{i});
@@ -3873,6 +4198,8 @@ poker:[['🎯','Scopo','Vincere le fiches avversarie (heads-up Hold’em).'],['�
 blackjack:[['🎯','Scopo','Battere il banco avvicinandosi a 21 senza sballare.'],['🃏','Valori','Figure 10, asso 1 o 11. Blackjack naturale paga 3:2 (variante 6:5).'],['🎮','Azioni','Carta, stai, raddoppia (prime 2 carte), dividi coppie, assicurazione con Asso del banco.'],['🏦','Banco','Pesca fino a 17; con soft 17 la variante decide.'],['🏁','Partita','Parti con 1000 fiches: vinci a 2000, perdi a 0.']],
 settemezzo:[['🎯','Scopo','Avvicinarsi a 7½ senza superarlo.'],['🃏','Valori','Asso 1, dal 2 al 7 valore nominale, figure ½.'],['🃏','Matta','Il Re di denari è jolly e assume il valore che serve.'],['🎮','Turno','Carta o stai; poi il banco gioca cercando di batterti.'],['💰','Pagamenti','7½ reale paga doppio; a pari vince il banco.']],
 solitario:[['🎯','Scopo','Portare tutte le 52 carte nelle 4 fondazioni, dall’Asso al Re per seme.'],['🃏','Colonne','In colonna si impila in ordine decrescente e a colori alternati; solo i Re vanno su colonna vuota.'],['🔄','Mazzo','Pesca 1 o 3 carte (variante); quando finisce si ricicla il pozzo.'],['🖱','Controlli','Tocca carta + destinazione, oppure trascina; doppio tocco manda in fondazione.'],['✨','Completa','Con tutte le carte scoperte e mazzo vuoto il pulsante completa da solo.']],
+baccarat:[['🎯','Scopo','Punta su Punto, Banco o Pari: vince la mano più vicina a 9.'],['🃏','Valori','Figure e 10 valgono 0, asso 1; conta solo l’ultima cifra della somma.'],['🎮','Terza carta','Punto pesca con 0-5; Banco segue il tableau. Naturale 8/9 chiude subito.'],['💰','Pagamenti','Punto 1:1, Banco 0,95:1, Pari 8:1; su pari le altre puntate tornano indietro.']],
+rubamazzetto:[['🎯','Scopo','A fine mazzo avere più carte nel mazzetto; partita a 21 o 41 carte.'],['🃏','Come si gioca','3 carte in mano, 4 in tavola. Cala una carta: se in tavola c’è lo stesso valore catturi entrambe.'],['💥','Furto','Se la tua carta vale quanto la cima del mazzetto di un avversario, glielo rubi tutto.'],['🏁','Fine','Le carte rimaste in tavola vanno a chi ha catturato per ultimo.']],
 memory:[['🎯','Scopo','Trovare tutte le coppie di simboli.'],['🎮','Come si gioca','Scopri due carte: se coincidono restano scoperte, altrimenti si rigirano.'],['👥','Multiplayer','Con più giocatori chi sbaglia passa la mano.'],['🧠','Perfetto','Zero errori sblocca un obiettivo.']],
 tombola:[['🎯','Scopo','Completare una cartella (tombola) e i premi minori.'],['🎮','Come si gioca','Estrazione automatica, numeri segnati sulle tue cartelle.'],['🏆','Premi','Ambo 2, terno 3, quaterna 4, cinquina 5, tombola 15.']],
 yahtzee:[['🎯','Scopo','Più punti riempiendo le 13 caselle.'],['🎲','Turno','Fino a 3 lanci, tieni i dadi che vuoi, poi segna una casella.'],['📊','Bonus','63+ nella parte alta = 35 punti bonus.'],['🎰','Parte bassa','Tris, poker, full 25, scale 30/40, Yahtzee 50, chance.']],
