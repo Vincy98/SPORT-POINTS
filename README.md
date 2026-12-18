@@ -6,8 +6,8 @@
 
 ## Cosa puoi fare
 
-- **27 giochi giocabili** contro il computer o in compagnia: Scopa, Cirulla, Scopone scientifico, Briscola, Tressette, Scala 40, Ramino, Uno, Skyjo, Cuori, Poker, Blackjack, Sette e mezzo, Solitario, Monopoli, Backgammon, Scacchi, Dama, Othello, Forza 4, Tris, Battaglia navale, Domino, Yahtzee, Tombola, Memory e Non t'arrabbiare.
-- **Stanze online con codice** (2–8 giocatori): crea una stanza, condividi il codice o il link e gioca con gli amici in tempo reale, con carte a ventaglio e drag & drop. I posti liberi possono essere coperti dal computer.
+- **29 giochi giocabili** contro il computer o in compagnia: Scopa, Cirulla, Scopone scientifico, Briscola, Tressette, Scala 40, Ramino, Uno, Skyjo, Cuori, Poker, Blackjack, Baccarat, Rubamazzetto, Sette e mezzo, Solitario, Monopoli, Backgammon, Scacchi, Dama, Othello, Forza 4, Tris, Battaglia navale, Domino, Yahtzee, Tombola, Memory e Non t'arrabbiare.
+- **Stanze online con codice** (2–8 giocatori): crea una stanza, condividi il codice o il link WhatsApp e gioca con gli amici in tempo reale. Online anche Blackjack, Sette e mezzo e Baccarat al tavolo col banco, Rubamazzetto e Memory. I posti liberi possono essere coperti dal computer.
 - **Diretta spettatori**: condividi un codice e chi vuole può guardare la partita in corso.
 - **Segnapunti per 64 sport e giochi** (padel, tennis, calcio, biliardo e molti altri), con set, tie-break, timer, cronologia e condivisione del risultato come immagine.
 - **Profilo locale** con nome e avatar emoji, livelli, XP, vittorie, serie di giorni e obiettivi da sbloccare. Nessun account: tutto resta sul tuo dispositivo.
